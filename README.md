@@ -8,9 +8,9 @@ revisión técnico-mecánica, peritajes, SOAT, certificado de conductores (CRC),
 
 - Web: https://cda-auto-mas.vercel.app
 - Panel: https://cda-auto-mas.vercel.app/admin
-- Vercel: equipo , proyecto , conectado al repo con Root Directory  (solo se construye si esta carpeta cambia; producción = rama ).
-- Datos en Vercel Blob (store ), cifrados con . Son independientes de los del computador.
-- Publicar a mano desde esta carpeta: quitar el Root Directory del proyecto,  y volver a ponerlo (con el Root Directory puesto la CLI falla con «Root Directory does not exist»).
+- Vercel: equipo `cenfia`, proyecto `cda-auto-mas`, conectado al repo con Root Directory `cda/cda-web` (solo se construye si esta carpeta cambia; producción = rama `main`).
+- Datos en Vercel Blob (store `cda-auto-mas-blob`), cifrados con `SESSION_SECRET`. Son independientes de los del computador.
+- Publicar a mano desde esta carpeta: quitar el Root Directory del proyecto, correr `npx vercel deploy --prod --scope cenfia` y volver a ponerlo (con el Root Directory puesto la CLI falla con «Root Directory does not exist»).
 
 ## Cómo abrirla en el computador
 
