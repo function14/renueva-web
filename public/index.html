@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CDA Auto Más · Revisión técnico-mecánica, peritajes y SOAT en Bogotá</title>
+  <meta name="description" content="Revisión técnico-mecánica, peritajes y SOAT en nueve sedes de Bogotá, Cajicá y Cota. Agenda en línea, paga con tarjeta, PSE, Sistecrédito o Addi.">
+  <meta name="theme-color" content="#e8501c">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/sitio.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="saltar" href="#placa">Saltar al contenido</a>
+
+  <header class="hero" id="inicio">
+    <nav class="barra" aria-label="Principal">
+      <a class="monograma" href="#inicio" aria-label="Inicio">CDA</a>
+      <div class="barra-links">
+        <a href="#servicios">Servicios</a>
+        <a href="#sedes">Sedes</a>
+        <a href="#crc">Examen médico</a>
+        <a href="#pagos">Pagos</a>
+        <a class="barra-accion" href="#agendar">Agendar</a>
+      </div>
+    </nav>
+    <h1 class="monumento">
+      <span class="oculto" data-c="nombre">CDA Auto Más</span>
+      <span class="linea" aria-hidden="true"><span class="linea-in claro" data-c="heroLinea1">Auto</span></span>
+      <span class="linea" aria-hidden="true"><span class="linea-in oscuro" data-c="heroLinea2">Más</span></span>
+    </h1>
+    <div class="hero-pie">
+      <p class="hero-texto" data-c="heroTexto">Revisión técnico-mecánica, peritajes y SOAT en nueve sedes de Bogotá y la Sabana. Paga en línea o a cuotas.</p>
+      <div class="hero-acciones">
+        <a class="boton boton-negro" href="#placa">Consultar mi placa</a>
+        <a class="enlace-claro" href="#agendar">Agendar una revisión</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Lo vivo de la página: escribe tu placa y te dice cuándo te toca, cuánto vale y dónde hacerla. -->
+    <section class="seccion consulta" id="placa" aria-labelledby="t-placa">
+      <div class="consulta-texto">
+        <h2 id="t-placa" class="titulo">¿Cuándo te toca?</h2>
+        <p>Escribe tu placa y la fecha de matrícula. Te decimos cuándo vence, cuánto cuesta y qué sede te queda mejor.</p>
+      </div>
+      <form class="consulta-form" id="form-placa" novalidate>
+        <label class="placa" for="placa-input">
+          <span class="oculto">Placa del vehículo</span>
+          <input id="placa-input" name="placa" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" inputmode="text">
+          <span class="placa-ciudad" id="placa-ciudad">Bogotá D.C.</span>
+        </label>
+        <fieldset class="opciones" id="opciones-categoria">
+          <legend>Tipo de vehículo</legend>
+          <label><input type="radio" name="categoria" value="moto"> <span>Moto</span></label>
+          <label><input type="radio" name="categoria" value="liviano" checked> <span>Carro</span></label>
+          <label><input type="radio" name="categoria" value="pesado"> <span>Pesado</span></label>
+        </fieldset>
+        <div class="campos">
+          <label class="campo">Fecha de matrícula<input type="date" name="matricula" required></label>
+          <label class="campo">Última revisión <small>(si ya la hiciste)</small><input type="date" name="ultima"></label>
+        </div>
+        <label class="casilla"><input type="checkbox" name="publico"> Es de servicio público (taxi, bus, carga)</label>
+        <div class="resultado" id="resultado" aria-live="polite">
+          <p class="resultado-vacio">Completa la placa y la fecha de matrícula para ver tu resultado.</p>
+        </div>
+      </form>
+    </section>
+
+    <section class="seccion servicios" id="servicios" aria-labelledby="t-servicios">
+      <h2 id="t-servicios" class="titulo-chico">Lo que hacemos</h2>
+      <div class="servicios-columnas" id="lista-servicios"></div>
+    </section>
+
+    <section class="seccion precio" id="precios" aria-labelledby="t-precio">
+      <h2 class="oculto" id="t-precio">Precios</h2>
+      <div class="precio-tabs" role="tablist" aria-label="Tipo de vehículo" id="precio-tabs"></div>
+      <p class="precio-frase" id="precio-frase">Tecnomecánica <span class="precio-cifra">$390.000</span></p>
+      <div class="precio-pie">
+        <p id="precio-incluye">Incluye el certificado en el RUNT el mismo día y la segunda revisión sin costo si algo no aprueba, dentro de los quince días siguientes.</p>
+        <a class="boton boton-negro" href="#agendar" id="precio-boton">Agendar esta revisión</a>
+      </div>
+      <p class="precio-otros" id="precio-otros"></p>
+    </section>
+
+    <section class="seccion pagos" id="pagos" aria-labelledby="t-pagos">
+      <h2 id="t-pagos" class="titulo">Paga como quieras</h2>
+      <ul class="pagos-lista" id="lista-pagos"></ul>
+    </section>
+
+    <section class="seccion sedes" id="sedes" aria-labelledby="t-sedes">
+      <div class="sedes-cabeza">
+        <h2 id="t-sedes" class="titulo"><span id="sedes-cuantas">Nueve</span> sedes cerca de ti</h2>
+        <div class="sedes-control">
+          <button type="button" class="boton boton-naranja" id="btn-ubicacion">Ordenar por cercanía</button>
+          <div class="filtro" role="group" aria-label="Filtrar por tipo de vehículo" id="filtro-sedes">
+            <button type="button" aria-pressed="true" data-cat="">Todas</button>
+            <button type="button" aria-pressed="false" data-cat="moto">Motos</button>
+            <button type="button" aria-pressed="false" data-cat="liviano">Carros</button>
+            <button type="button" aria-pressed="false" data-cat="pesado">Pesados</button>
+          </div>
+          <p class="aviso" id="aviso-ubicacion" aria-live="polite"></p>
+        </div>
+      </div>
+      <ol class="sedes-lista" id="lista-sedes"></ol>
+    </section>
+
+    <section class="seccion crc" id="crc" aria-labelledby="t-crc">
+      <div class="crc-texto">
+        <h2 id="t-crc" class="titulo">Examen médico cerca</h2>
+        <p id="crc-intro">Para sacar o renovar la licencia necesitas el certificado del centro de reconocimiento de conductores (CRC). Te mostramos el centro médico aliado más cercano a ti o a la sede donde haces la revisión.</p>
+        <ul class="crc-incluye" id="crc-incluye"></ul>
+        <label class="campo campo-claro">Buscar cerca de
+          <select id="crc-origen">
+            <option value="">Mi ubicación actual</option>
+          </select>
+        </label>
+        <button type="button" class="boton boton-negro" id="btn-crc">Recomendarme un centro</button>
+      </div>
+      <div class="crc-resultado" id="crc-resultado" aria-live="polite"></div>
+    </section>
+
+    <section class="seccion faq" id="preguntas" aria-labelledby="t-faq">
+      <h2 id="t-faq" class="titulo-ancho">Lo que más nos preguntan</h2>
+      <div class="faq-lista" id="lista-preguntas"></div>
+    </section>
+
+    <section class="seccion agendar" id="agendar" aria-labelledby="t-agendar">
+      <div class="agendar-texto">
+        <h2 id="t-agendar" class="titulo">Agenda sin filas</h2>
+        <p>Déjanos tus datos y te confirmamos la hora por WhatsApp. Si eliges pago en línea, pagas apenas termines.</p>
+        <p class="agendar-contacto">
+          <a id="enlace-whatsapp" href="#">Escribir por WhatsApp</a><br>
+          <a id="enlace-telefono" href="#" data-c="telefono">601 000 0000</a><br>
+          <span data-c="horario"></span>
+        </p>
+      </div>
+      <form class="agendar-form" id="form-agendar" novalidate>
+        <label class="campo">Servicio<select name="servicio" id="ag-servicio" required></select></label>
+        <div class="campos" id="ag-vehiculo">
+          <label class="campo">Placa<input name="placa" id="ag-placa" maxlength="7" autocapitalize="characters" placeholder="ABC123"></label>
+          <label class="campo">Tipo de vehículo
+            <select name="categoria" id="ag-categoria">
+              <option value="moto">Moto</option>
+              <option value="liviano" selected>Carro</option>
+              <option value="pesado">Pesado</option>
+            </select>
+          </label>
+        </div>
+        <div class="campos">
+          <label class="campo">Sede<select name="sedeId" id="ag-sede" required></select></label>
+          <label class="campo">Día preferido<input type="date" name="fecha" id="ag-fecha"></label>
+        </div>
+        <div class="campos">
+          <label class="campo">Tu nombre<input name="nombre" autocomplete="name" required></label>
+          <label class="campo">Celular<input name="telefono" type="tel" autocomplete="tel" inputmode="tel" required></label>
+        </div>
+        <fieldset class="opciones opciones-pago" id="ag-pagos">
+          <legend>¿Cómo vas a pagar?</legend>
+        </fieldset>
+        <p class="error" id="ag-error" role="alert"></p>
+        <button class="boton boton-naranja boton-grande" type="submit">Enviar solicitud</button>
+        <div class="confirmacion" id="ag-ok" hidden tabindex="-1"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p class="pie-nombre" aria-hidden="true"><span data-c="heroLinea1">Auto</span> <span data-c="heroLinea2">Más</span></p>
+    <div class="pie-fila">
+      <ul class="pie-contacto">
+        <li><a id="pie-telefono" href="#" data-c="telefono">601 000 0000</a></li>
+        <li><a id="pie-whatsapp" href="#">WhatsApp</a></li>
+        <li><a id="pie-correo" href="#" data-c="correo">contacto@cdaautomas.com</a></li>
+      </ul>
+      <div class="pie-links">
+        <ul>
+          <li><a href="#servicios">Servicios</a></li>
+          <li><a href="#precios">Precios</a></li>
+          <li><a href="#pagos">Pagos</a></li>
+        </ul>
+        <ul>
+          <li><a href="#sedes">Sedes</a></li>
+          <li><a href="#crc">Examen médico</a></li>
+          <li><a href="#preguntas">Preguntas</a></li>
+        </ul>
+        <ul id="pie-redes">
+          <li><a href="/ingresar">Ingresar al panel</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pie-legal">
+      <p><span data-c="nombre">CDA Auto Más</span> · <span data-c="region">Bogotá, Cajicá y Cota</span> · Hecho por CENFIA</p>
+      <a href="#inicio">Volver arriba</a>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/sitio.js"></script>
+</body>
+</html>

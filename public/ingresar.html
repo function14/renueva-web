@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingresar · Panel CDA Auto Más</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="ingreso">
+  <main class="ingreso-caja">
+    <a class="ingreso-marca" href="/">Auto<br><span>Más</span></a>
+    <h1>Panel de administración</h1>
+    <p>Entra para cambiar textos, precios, sedes, centros médicos y formas de pago, y para ver las solicitudes de cita.</p>
+    <form id="form-ingreso" novalidate>
+      <label class="campo">Correo<input type="email" name="email" autocomplete="username" required autofocus></label>
+      <label class="campo">Contraseña<input type="password" name="clave" autocomplete="current-password" required></label>
+      <p class="error" id="error" role="alert"></p>
+      <button class="boton" type="submit">Entrar</button>
+    </form>
+    <a class="volver" href="/">Volver a la página</a>
+  </main>
+  <script type="module">
+    const form = document.getElementById('form-ingreso');
+    const sesion = await fetch('/api/sesion/yo');
+    if (sesion.ok) location.replace('/admin');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const boton = form.querySelector('button');
+      boton.disabled = true;
+      document.getElementById('error').textContent = '';
+      try {
+        const r = await fetch('/api/sesion/ingresar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'No se pudo entrar.');
+        location.replace('/admin');
+      } catch (err) {
+        document.getElementById('error').textContent = err.message;
+      } finally {
+        boton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

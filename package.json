@@ -1,0 +1,17 @@
+{
+  "name": "cda-auto-mas-web",
+  "version": "1.0.0",
+  "description": "Web de CDA Auto Más (tecnomecánica, peritajes, SOAT, CRC, pagos en línea y a cuotas) con panel de administrador.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "semilla": "node src/index.js --reiniciar",
+    "test": "node --test pruebas/*.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^0.27.1",
+    "express": "^5.3.0"
+  }
+}

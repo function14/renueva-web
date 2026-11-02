@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel · CDA Auto Más</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div class="panel">
+    <aside class="lateral">
+      <a class="lateral-marca" href="/" target="_blank" rel="noopener">Auto <span>Más</span></a>
+      <nav aria-label="Secciones del panel">
+        <button type="button" data-tab="solicitudes" aria-current="page">Solicitudes <span id="cuenta-nuevas" class="burbuja" hidden></span></button>
+        <button type="button" data-tab="textos">Textos y contacto</button>
+        <button type="button" data-tab="servicios">Servicios y precios</button>
+        <button type="button" data-tab="sedes">Sedes</button>
+        <button type="button" data-tab="centros">Centros médicos (CRC)</button>
+        <button type="button" data-tab="pagos">Pagos y SOAT</button>
+        <button type="button" data-tab="preguntas">Preguntas frecuentes</button>
+        <button type="button" data-tab="cuenta">Mi cuenta</button>
+      </nav>
+      <div class="lateral-pie">
+        <a href="/" target="_blank" rel="noopener">Ver la página</a>
+        <button type="button" id="btn-salir">Cerrar sesión</button>
+      </div>
+    </aside>
+    <main class="contenido" id="contenido" tabindex="-1">
+      <p class="cargando">Cargando…</p>
+    </main>
+  </div>
+  <div class="aviso-flotante" id="aviso" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>
