@@ -4,6 +4,14 @@ Página de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes en Bo
 revisión técnico-mecánica, peritajes, SOAT, certificado de conductores (CRC), pagos en línea y a cuotas
 (Sistecrédito y Addi) y recomendación del centro médico más cercano. Todo lo que se ve se cambia desde un panel con usuario y contraseña.
 
+## Dónde está publicada
+
+- Web: https://cda-auto-mas.vercel.app
+- Panel: https://cda-auto-mas.vercel.app/admin
+- Vercel: equipo , proyecto , conectado al repo con Root Directory  (solo se construye si esta carpeta cambia; producción = rama ).
+- Datos en Vercel Blob (store ), cifrados con . Son independientes de los del computador.
+- Publicar a mano desde esta carpeta: quitar el Root Directory del proyecto,  y volver a ponerlo (con el Root Directory puesto la CLI falla con «Root Directory does not exist»).
+
 ## Cómo abrirla en el computador
 
 Doble clic en `INICIAR.bat`, o en una terminal dentro de esta carpeta:
