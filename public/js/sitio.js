@@ -437,7 +437,7 @@ function ajustarAgenda() {
   const cat = $('#ag-categoria').value;
   const actual = $('#ag-sede').value;
   const sedes = esCrc ? sedesOrdenadas('') : sedesOrdenadas(cat);
-  $('#ag-sede').innerHTML = sedes.map((s) => `<option value="${s.id}">${esc(s.nombre)} · ${esc(s.direccion)}</option>`).join('');
+  $('#ag-sede').innerHTML = sedes.map((s) => `<option value="${s.id}">${esc(s.nombre)}${s.zona && s.zona !== s.nombre ? ` · ${esc(t(s.zona))}` : ''}</option>`).join('');
   if (sedes.some((s) => s.id === actual)) $('#ag-sede').value = actual;
 }
 

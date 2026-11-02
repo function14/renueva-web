@@ -508,6 +508,41 @@ main { position: relative; z-index: 1; }
   .pie-links { grid-template-columns: 1fr 1fr; }
   .pie-legal { flex-direction: column; }
 }
+/* ---------- Celular: ajustes finos ---------- */
+@media (max-width: 600px) {
+  .seccion { padding-top: 64px; }
+  .sec-titulo { margin-bottom: 26px; }
+  /* Portada: el nombre ocupa el ancho y no sobra tanto naranja */
+  .heroe { min-height: 92svh; padding-bottom: 28px; grid-template-rows: 1fr auto; }
+  .monumento { font-size: 26.5vw; align-self: center; margin-top: 4svh; }
+  .heroe-texto { font-size: 17px; max-width: none; }
+  .heroe-acciones .boton { flex: 1 1 auto; }
+  /* Botones de opciones en una sola fila deslizable */
+  .precio-tabs, .filtro {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .precio-tabs::-webkit-scrollbar, .filtro::-webkit-scrollbar { display: none; }
+  .precio-tabs button, .filtro button { flex: none; }
+  .filtro { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; width: 100%; border-radius: 99px; }
+  .filtro button { padding: 0 12px; }
+  .sedes-control { width: 100%; }
+  .sedes-control > .boton { width: 100%; }
+  .precio-caja { padding: 24px 18px; border-radius: 24px; }
+  .precio-tabs { margin: 18px -18px 22px; padding: 0 18px; }
+  /* Agendar: una sola caja, campos más anchos */
+  .agendar-caja { padding: 22px 14px 14px; border-radius: 24px; gap: 22px; }
+  .agendar-texto { padding: 0 6px; gap: 16px; }
+  .agendar-form { padding: 18px 16px; border-radius: 18px; }
+  .campo input, .campo select { padding: 0 12px; }
+  /* Centros médicos: la distancia va debajo del nombre */
+  .centro { grid-template-columns: auto 1fr; }
+  .centro-km { grid-column: 2; grid-row: 2; font-size: 0.875rem; }
+  .centro p { grid-column: 2; }
+  .crc-mapa-caja { min-height: 340px; }
+  .consulta-datos { padding: 20px 16px; gap: 18px; }
+  .resultado { padding: 24px 20px; min-height: 200px; }
+  .placa { padding: 6px 12px 4px; border-width: 4px; }
+}
 @media (max-width: 420px) {
   .cabecera-acciones > .boton { display: none; }
   .logo-nombre { font-size: 19px; }
