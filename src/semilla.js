@@ -9,6 +9,7 @@ export function crearSemilla() {
   return {
     config: {
       nombre: 'CDA Auto Más',
+      heroTitulo: 'Tu revisión técnico-mecánica, sin vueltas',
       heroLinea1: 'Auto',
       heroLinea2: 'Más',
       heroTexto: 'Revisión técnico-mecánica, peritajes y SOAT en nueve sedes de Bogotá y la Sabana. Paga en línea o a cuotas.',
@@ -20,10 +21,14 @@ export function crearSemilla() {
       instagram: '',
       facebook: '',
       pagos: {
-        enLinea: { activo: true, nombre: 'Pago en línea', texto: 'Tarjeta débito, crédito o PSE desde tu celular, antes de llegar a la sede.', enlace: '' },
-        sistecredito: { activo: true, nombre: 'Sistecrédito', texto: 'Divide el pago en cuotas con tu cédula, sin tarjeta de crédito. Se aprueba en minutos en la sede.', enlace: '' },
-        addi: { activo: true, nombre: 'Addi', texto: 'Paga en cuotas con Addi: te registras con tu cédula y WhatsApp y apruebas al instante.', enlace: '' },
-        enSede: { activo: true, nombre: 'En la sede', texto: 'Efectivo, tarjeta o transferencia el día de la revisión.', enlace: '' },
+        enLinea: { activo: true, nombre: 'Pago en línea', texto: 'Tarjeta débito, crédito o PSE desde tu celular, antes de llegar a la sede.', enlace: '',
+          pasos: ['Agenda tu revisión en esta página', 'Elige «Pago en línea» y paga con tarjeta o PSE', 'Llega a la sede con tu código: ya quedó pago'] },
+        sistecredito: { activo: true, nombre: 'Sistecrédito', texto: 'Divide el pago en cuotas con tu cédula, sin tarjeta de crédito. Se aprueba en minutos en la sede.', enlace: '',
+          pasos: ['Dile en la sede que pagas con Sistecrédito', 'Te validan solo con tu cédula, en minutos', 'Pagas en cuotas, sin tarjeta de crédito'] },
+        addi: { activo: true, nombre: 'Addi', texto: 'Paga en cuotas con Addi: te registras con tu cédula y WhatsApp y apruebas al instante.', enlace: '',
+          pasos: ['Elige Addi al momento de pagar', 'Regístrate con tu cédula y tu WhatsApp', 'Te aprueban al instante y pagas a cuotas'] },
+        enSede: { activo: true, nombre: 'En la sede', texto: 'Efectivo, tarjeta o transferencia el día de la revisión.', enlace: '',
+          pasos: ['Llega a la sede con tu vehículo y documentos', 'Paga en efectivo, tarjeta o transferencia', 'Sales con el certificado cargado al RUNT'] },
       },
       soat: {
         texto: 'Compra o renueva el SOAT de tu carro o moto con nosotros y sal de la sede con todo al día.',

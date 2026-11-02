@@ -123,8 +123,6 @@ function textos() {
       <div class="rejilla">
         <label class="campo">Nombre del negocio<input name="nombre" value="${v(c.nombre)}" required></label>
         <label class="campo">Zona que atienden<input name="region" value="${v(c.region)}"></label>
-        <label class="campo">Palabra grande de arriba <small>(blanca)</small><input name="heroLinea1" value="${v(c.heroLinea1)}" maxlength="10"></label>
-        <label class="campo">Palabra grande de abajo <small>(negra)</small><input name="heroLinea2" value="${v(c.heroLinea2)}" maxlength="10"></label>
         <label class="campo ancho">Frase de la portada<textarea name="heroTexto" maxlength="300">${v(c.heroTexto)}</textarea></label>
       </div>
       <h2>Contacto</h2>
@@ -264,6 +262,7 @@ function pagos() {
           <label class="campo">Nombre que se muestra<input name="${k}.nombre" value="${v(p[k]?.nombre || n)}"></label>
           <label class="campo">Enlace de pago <small>(opcional)</small><input name="${k}.enlace" value="${v(p[k]?.enlace)}" placeholder="https://…"></label>
           <label class="campo ancho">Texto<textarea name="${k}.texto">${v(p[k]?.texto)}</textarea></label>
+          <label class="campo ancho">Pasos que se muestran en el carrusel <small>(uno por línea, máximo 5)</small><textarea name="${k}.pasos" rows="4">${v((p[k]?.pasos || []).join('\n'))}</textarea></label>
         </div>
       </div>`).join('')}
       <div class="tarjeta">
@@ -404,7 +403,7 @@ const conectar = {
       e.preventDefault();
       const f = new FormData(form);
       const cuerpo = { pagos: {}, soat: { texto: f.get('soat.texto'), enlace: f.get('soat.enlace') } };
-      for (const k of Object.keys(PAGOS)) cuerpo.pagos[k] = { activo: f.get(`${k}.activo`) === 'on', nombre: f.get(`${k}.nombre`), texto: f.get(`${k}.texto`), enlace: f.get(`${k}.enlace`) };
+      for (const k of Object.keys(PAGOS)) cuerpo.pagos[k] = { activo: f.get(`${k}.activo`) === 'on', nombre: f.get(`${k}.nombre`), texto: f.get(`${k}.texto`), enlace: f.get(`${k}.enlace`), pasos: f.get(`${k}.pasos`) };
       guardarCon(form, () => api('/admin/config', { method: 'PUT', body: cuerpo }));
     });
   },

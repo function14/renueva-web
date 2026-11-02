@@ -17,6 +17,14 @@ npm test           # 15 pruebas
 
 Panel: http://localhost:7095/admin — usuario y contraseña en `ACCESOS.md`.
 
+## Diseño
+
+- Portada: el naranja de la marca con «AUTO MÁS» gigante; la «O» es la llanta del logo original (quieta, sin 3D).
+- Botones arriba: **ES / EN** (idioma) y **sol / luna** (modo claro u oscuro). Ambos se recuerdan en el navegador.
+- Animaciones suaves al bajar (GSAP); nada se mueve en bucle salvo la cinta de servicios.
+- En el celular, servicios y sedes se deslizan de lado.
+- Idioma: `public/js/idioma.js` tiene el diccionario inglés. Si en el panel se escribe un texto nuevo, en inglés sale en español hasta agregarlo ahí.
+
 ## Qué tiene la página
 
 | Sección | Qué hace |
@@ -25,9 +33,9 @@ Panel: http://localhost:7095/admin — usuario y contraseña en `ACCESOS.md`.
 | ¿Cuándo te toca? | El visitante escribe su placa (sobre una placa amarilla) y la fecha de matrícula: le dice cuándo vence la tecnomecánica, cuánto vale y qué sede le sirve. Si la placa es de moto (ABC12D) cambia solo a «Moto». |
 | Lo que hacemos | Tecnomecánica, peritaje, SOAT y CRC con lo que incluye cada uno. |
 | Precios | La tarifa de la tecnomecánica por tipo de vehículo. |
-| Paga como quieras | Pago en línea, Sistecrédito, Addi y en la sede (cada uno se activa o apaga en el panel y puede tener su enlace de pago). |
+| Paga como quieras | Carrusel con pestañas: Pago en línea, Sistecrédito, Addi y en la sede, cada uno con sus pasos y su dibujo. Avanza solo y se puede deslizar. En el panel se activa o apaga cada uno y se editan su texto, pasos y enlace de pago. |
 | Sedes | Las 9 sedes con foto, dirección, tipos de vehículo, «Cómo llegar» (Google Maps) y botón para ordenarlas por cercanía con la ubicación del celular. |
-| Examen médico cerca | Recomienda los 3 centros de reconocimiento de conductores más cercanos a la persona o a la sede que elija. |
+| Examen médico cerca | Mapa (OpenStreetMap, sin clave) con los centros médicos numerados por cercanía, las sedes y la ubicación de la persona; lista de los 3 más cercanos con «Cómo llegar». |
 | Preguntas frecuentes | Editables. |
 | Agenda sin filas | Formulario de cita: queda en el panel con un código; si eligió pago en línea y hay enlace, sale el botón «Pagar ahora». |
 
@@ -47,7 +55,7 @@ Sedes (con subida de foto y ubicación) · Centros médicos · Pagos y SOAT · P
 
 ## Técnico
 
-- Node + Express 5, HTML/CSS/JS sin framework. Letra Archivo (Google Fonts).
+- Node + Express 5, HTML/CSS/JS sin framework. Letra Archivo (Google Fonts). GSAP y Leaflet servidos desde `public/vendor`.
 - Datos: `datos/db.json` en el computador (no se sube a GitHub). En Vercel, con `BLOB_READ_WRITE_TOKEN` y
   `SESSION_SECRET`, se guardan cifrados en Vercel Blob (mismo sistema que barberia-saas).
 - Fotos de las sedes: `public/fotos/`, recortadas del Excel `CDA.xlsx` del cliente. Las que se suban desde el panel quedan en los datos.

@@ -50,7 +50,7 @@ admin.put('/config', (req, res) => {
   const c = db().config;
   const b = req.body || {};
   for (const k of ['nombre', 'heroLinea1', 'heroLinea2', 'region', 'telefono', 'correo']) if (k in b) c[k] = texto(b[k], 80);
-  for (const k of ['heroTexto', 'horario']) if (k in b) c[k] = texto(b[k], 300);
+  for (const k of ['heroTitulo', 'heroTexto', 'horario']) if (k in b) c[k] = texto(b[k], 300);
   if ('whatsapp' in b) c.whatsapp = texto(b.whatsapp, 20).replace(/\D/g, '');
   for (const k of ['instagram', 'facebook']) if (k in b) c[k] = enlace(b[k]);
   if (b.pagos) {
@@ -58,7 +58,7 @@ admin.put('/config', (req, res) => {
     for (const k of PAGOS) {
       const p = b.pagos[k];
       if (!p) continue;
-      c.pagos[k] = { activo: bool(p.activo), nombre: texto(p.nombre, 40), texto: texto(p.texto, 300), enlace: enlace(p.enlace) };
+      c.pagos[k] = { activo: bool(p.activo), nombre: texto(p.nombre, 40), texto: texto(p.texto, 300), enlace: enlace(p.enlace), pasos: lista(p.pasos, 5) };
     }
   }
   if (b.soat) c.soat = { texto: texto(b.soat.texto, 300), enlace: enlace(b.soat.enlace) };
