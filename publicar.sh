@@ -8,8 +8,16 @@ cd "$(dirname "$0")"
 TOKEN=$(node -e "console.log(require(process.env.APPDATA+'/com.vercel.cli/Data/auth.json').token)")
 API="https://api.vercel.com/v9/projects/cda-auto-mas?teamId=team_05c5gscSh8wLBYMUJKduU79t"
 raiz() {
-  curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$API" -d "{\"rootDirectory\":$1}" \
-    | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);if(j.error){console.log('  Error de Vercel:',j.error.message);process.exit(1)}console.log('  Root Directory =',j.rootDirectory)})"
+  # Hasta 4 intentos: a veces Vercel responde vacío por la conexión.
+  for intento in 1 2 3 4; do
+    if curl -s -m 30 -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$API" -d "{\"rootDirectory\":$1}" \
+      | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j;try{j=JSON.parse(d)}catch{process.exit(2)}if(j.error){console.log('  Error de Vercel:',j.error.message);process.exit(1)}console.log('  Root Directory =',j.rootDirectory)})"; then
+      return 0
+    fi
+    sleep 3
+  done
+  echo "  No se pudo cambiar el Root Directory. Pónlo a mano en Vercel > cda-auto-mas > Settings > Build: $1"
+  return 1
 }
 # Si la sesión de Vercel venció, se detiene antes de tocar nada.
 if [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" https://api.vercel.com/v2/user)" != "200" ]; then
