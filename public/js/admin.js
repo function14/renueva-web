@@ -133,6 +133,8 @@ function textos() {
         <label class="campo">Horario<input name="horario" value="${v(c.horario)}"></label>
         <label class="campo">Instagram <small>(enlace completo)</small><input name="instagram" value="${v(c.instagram)}" placeholder="https://instagram.com/…"></label>
         <label class="campo">Facebook <small>(enlace completo)</small><input name="facebook" value="${v(c.facebook)}" placeholder="https://facebook.com/…"></label>
+        <label class="campo">TikTok <small>(enlace completo)</small><input name="tiktok" value="${v(c.tiktok)}" placeholder="https://www.tiktok.com/@…"></label>
+        <label class="campo">YouTube <small>(enlace completo)</small><input name="youtube" value="${v(c.youtube)}" placeholder="https://www.youtube.com/…"></label>
       </div>
       <div class="acciones"><button class="boton" type="submit">Guardar cambios</button></div>
     </form>`;

@@ -52,7 +52,7 @@ admin.put('/config', (req, res) => {
   for (const k of ['nombre', 'heroLinea1', 'heroLinea2', 'region', 'telefono', 'correo']) if (k in b) c[k] = texto(b[k], 80);
   for (const k of ['heroTitulo', 'heroTexto', 'horario']) if (k in b) c[k] = texto(b[k], 300);
   if ('whatsapp' in b) c.whatsapp = texto(b.whatsapp, 20).replace(/\D/g, '');
-  for (const k of ['instagram', 'facebook']) if (k in b) c[k] = enlace(b[k]);
+  for (const k of ['instagram', 'facebook', 'tiktok', 'youtube']) if (k in b) c[k] = enlace(b[k]);
   if (b.pagos) {
     c.pagos ??= {};
     for (const k of PAGOS) {

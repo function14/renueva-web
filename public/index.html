@@ -35,8 +35,7 @@
 
   <header class="cabecera" id="cabecera">
     <a class="logo" href="#inicio" aria-label="CDA Auto Más, inicio">
-      <span class="logo-cda">CDA</span>
-      <span class="logo-nombre">AUT<svg class="logo-llanta" aria-hidden="true"><use href="#llanta-logo"/></svg> MÁS</span>
+      <img class="logo-img" src="/img/logo-automas.png" alt="CDA Auto Más" width="134" height="44">
     </a>
     <nav class="menu" id="menu" aria-label="Principal">
       <a href="#servicios">Servicios</a>
@@ -58,18 +57,92 @@
     </div>
   </header>
 
-  <section class="heroe" id="inicio" aria-labelledby="t-inicio">
-    <h1 class="monumento" id="t-inicio">
-      <span class="oculto">CDA Auto Más</span>
-      <span class="linea" aria-hidden="true"><span class="linea-in claro">AUT<svg class="monumento-llanta" viewBox="0 0 100 100"><use href="#llanta-logo"/></svg></span></span>
-      <span class="linea" aria-hidden="true"><span class="linea-in oscuro">MÁS</span></span>
-    </h1>
-    <div class="heroe-pie">
-      <p class="heroe-texto" data-c="heroTexto">Revisión técnico-mecánica, peritajes y SOAT en nueve sedes de Bogotá y la Sabana. Paga en línea o a cuotas.</p>
-      <div class="heroe-acciones">
-        <a class="boton boton-negro boton-grande" href="#placa"><span>Consultar mi placa</span></a>
-        <a class="enlace-heroe" href="#agendar">Agendar una revisión</a>
-      </div>
+  <!-- Portada: un carro dibujado muestra qué se revisa en la tecnomecánica, una parte por diapositiva. -->
+  <section class="heroe" id="inicio" aria-labelledby="t-inicio" aria-roledescription="carrusel">
+    <div class="heroe-aurora" aria-hidden="true"></div>
+    <div class="heroe-cabeza" aria-live="polite">
+      <p class="heroe-et" id="heroe-et">Revisión técnico-mecánica</p>
+      <h1 class="heroe-titulo" id="t-inicio"><span class="oculto">CDA Auto Más: </span><span id="heroe-titulo">Tu tecnomecánica sin filas</span></h1>
+    </div>
+
+    <div class="escena" id="escena" data-parte="intro" aria-hidden="true">
+      <svg class="carro" viewBox="0 84 960 236">
+        <defs>
+          <linearGradient id="g-carroceria" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color: var(--carro-1)"/><stop offset="1" style="stop-color: var(--carro-2)"/>
+          </linearGradient>
+          <linearGradient id="g-vidrio" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color: var(--vidrio-1)"/><stop offset="1" style="stop-color: var(--vidrio-2)"/>
+          </linearGradient>
+          <linearGradient id="g-haz" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#ffe8a3" stop-opacity=".95"/><stop offset="1" stop-color="#ffe8a3" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="g-sombra"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+          <g id="rin">
+            <circle r="56" class="neumatico"/>
+            <circle r="44" class="labrado" fill="none"/>
+            <circle r="36" class="rin-aro"/>
+            <circle r="27" class="disco"/>
+            <g class="radios"><rect x="-4.5" y="-33" width="9" height="66" rx="4"/><rect x="-33" y="-4.5" width="66" height="9" rx="4"/></g>
+            <circle r="8" class="cubo"/>
+          </g>
+        </defs>
+
+        <ellipse class="sombra" cx="480" cy="292" rx="380" ry="20" fill="url(#g-sombra)"/>
+
+        <!-- Haz de las luces delanteras -->
+        <path class="haz" d="M902 196 L960 160 L960 262 Z" fill="url(#g-haz)"/>
+
+        <!-- Carrocería -->
+        <path class="carroceria" fill="url(#g-carroceria)" d="M88 238 L88 205 Q90 182 118 176 L238 160 Q312 108 400 98 L582 96 Q666 98 730 150 L852 168 Q898 176 904 206 L906 238 Q906 252 890 252 L824 252 A66 66 0 0 0 692 252 L332 252 A66 66 0 0 0 200 252 L104 252 Q88 252 88 238 Z"/>
+        <path class="ventanas" fill="url(#g-vidrio)" d="M262 160 Q328 120 404 112 L494 110 L494 160 Z M508 110 L580 110 Q646 114 700 158 L508 160 Z"/>
+        <path class="linea-carro" d="M120 196 Q480 186 880 192" fill="none"/>
+        <path class="linea-carro" d="M500 162 L500 246" fill="none"/>
+        <rect class="manija" x="430" y="176" width="34" height="6" rx="3"/>
+        <rect class="manija" x="626" y="176" width="34" height="6" rx="3"/>
+        <path class="faro" d="M872 178 Q900 184 904 204 L878 202 Q868 192 872 178 Z"/>
+        <path class="stop" d="M90 186 L118 180 L118 204 L90 206 Z"/>
+
+        <!-- Ruedas -->
+        <use href="#rin" class="rueda" x="266" y="252"/>
+        <use href="#rin" class="rueda" x="758" y="252"/>
+
+        <!-- Partes que se resaltan -->
+        <g class="p p-frenos">
+          <circle cx="266" cy="252" r="27"/><circle cx="758" cy="252" r="27"/>
+          <path d="M240 228 a30 30 0 0 1 22 -10 l0 12 a18 18 0 0 0 -12 6 z"/><path d="M732 228 a30 30 0 0 1 22 -10 l0 12 a18 18 0 0 0 -12 6 z"/>
+        </g>
+        <g class="p p-suspension" fill="none">
+          <path d="M266 196 l-14 6 l28 8 l-28 8 l28 8 l-14 6"/><path d="M758 196 l-14 6 l28 8 l-28 8 l28 8 l-14 6"/>
+        </g>
+        <g class="p p-llantas" fill="none">
+          <circle cx="266" cy="252" r="50"/><circle cx="758" cy="252" r="50"/>
+        </g>
+        <g class="p p-luces">
+          <circle cx="890" cy="192" r="14"/><circle cx="102" cy="194" r="12"/>
+        </g>
+        <g class="p p-direccion" fill="none">
+          <path d="M758 226 L700 180 L640 166"/><circle cx="628" cy="160" r="16"/>
+        </g>
+        <g class="p p-emisiones">
+          <rect x="60" y="238" width="70" height="8" rx="4"/>
+          <circle class="humo" cx="46" cy="236" r="10"/><circle class="humo h2" cx="26" cy="226" r="14"/><circle class="humo h3" cx="6" cy="212" r="18"/>
+        </g>
+
+        <!-- Línea de escaneo -->
+        <rect class="escaneo" x="80" y="90" width="6" height="200" rx="3"/>
+      </svg>
+    </div>
+
+    <p class="heroe-sub" id="heroe-sub" data-c="heroTexto">Revisión técnico-mecánica, peritajes y SOAT en nueve sedes de Bogotá y la Sabana. Paga en línea o a cuotas.</p>
+    <div class="heroe-nav">
+      <button type="button" class="heroe-flecha" id="heroe-ant" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="heroe-puntos" id="heroe-puntos" role="tablist" aria-label="Qué revisamos"></div>
+      <button type="button" class="heroe-flecha" id="heroe-sig" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="heroe-acciones">
+      <a class="boton boton-pildora boton-naranja boton-grande iman" href="#placa"><span>Consultar mi placa</span></a>
+      <a class="boton boton-pildora boton-contorno boton-grande iman" href="#agendar"><span>Agendar cita</span></a>
     </div>
   </section>
 
@@ -199,6 +272,38 @@
       </div>
     </section>
 
+    <section class="seccion pasos" id="pasos" aria-labelledby="t-pasos">
+      <div class="sec-titulo">
+        <h2 id="t-pasos">Tu revisión en 3 pasos</h2>
+        <p>Sin filas y sin vueltas: así de fácil es tener tu tecnomecánica al día.</p>
+      </div>
+      <div class="pasos-caja">
+        <ol class="pasos-lista">
+          <li class="paso tarjeta-luz" data-inclinar>
+            <div class="paso-foto"><img src="/fotos/suba-bima.jpg" alt="Entrada de la sede Suba · CC Bima" width="640" height="400" loading="lazy"></div>
+            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">1</span><h3>Consulta tu placa</h3><p>Mira cuándo vence tu revisión y cuánto cuesta, en segundos.</p><a href="#placa">Consultar ahora</a></div>
+          </li>
+          <li class="paso tarjeta-luz" data-inclinar>
+            <div class="paso-foto"><img src="/fotos/fontibon.jpg" alt="Sede Fontibón" width="640" height="400" loading="lazy"></div>
+            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">2</span><h3>Elige tu sede</h3><p>Busca la sede que te quede más cerca y que atienda tu tipo de vehículo.</p><a href="#sedes">Ver sedes</a></div>
+          </li>
+          <li class="paso tarjeta-luz" data-inclinar>
+            <div class="paso-foto"><img src="/fotos/alcala.jpg" alt="Línea de revisión de la sede Alcalá" width="640" height="400" loading="lazy"></div>
+            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">3</span><h3>Agenda y llega</h3><p>Déjanos tus datos y te confirmamos la hora por WhatsApp.</p><a href="#agendar">Agendar cita</a></div>
+          </li>
+        </ol>
+        <aside class="llevar" aria-labelledby="t-llevar">
+          <h3 id="t-llevar">Qué llevar el día de tu cita</h3>
+          <ul>
+            <li>Licencia de tránsito (tarjeta de propiedad) del vehículo</li>
+            <li>SOAT vigente</li>
+            <li>Documento de identidad de quien presenta el vehículo</li>
+          </ul>
+          <a class="llevar-runt" href="https://www.runt.gov.co/actores/ciudadano/consulta-de-vehiculos-por-placa" target="_blank" rel="noopener">Consulta tu vehículo en el RUNT</a>
+        </aside>
+      </div>
+    </section>
+
     <section class="seccion faq" id="preguntas" aria-labelledby="t-faq">
       <div class="sec-titulo">
         <h2 id="t-faq">Lo que más nos preguntan</h2>
@@ -278,6 +383,8 @@
       <a href="#inicio">Volver arriba</a>
     </div>
   </footer>
+
+  <a class="wa-flotante iman" id="wa-flotante" href="#agendar" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg></a>
 
   <script src="/vendor/gsap/gsap.min.js"></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js"></script>

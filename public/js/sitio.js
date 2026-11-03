@@ -1,6 +1,7 @@
 // Página pública: carga los contenidos editables desde /api/sitio y arma cada sección.
 import { distanciaKm, pareceMoto, proximaRevision } from './rtm.js';
 import { t, fechaLarga, enIngles, iniciarIdioma, volverAlPunto } from './idioma.js';
+import { iniciarHeroe } from './heroe.js';
 
 // El idioma arranca primero: así todo lo que se pinte después ya sale traducido.
 iniciarIdioma();
@@ -24,10 +25,11 @@ function pintarTodo() {
   for (const el of $$('[data-c]')) if (c[el.dataset.c]) el.textContent = t(c[el.dataset.c]);
   document.title = `${c.nombre} · Revisión técnico-mecánica, peritajes y SOAT`;
   const wa = c.whatsapp ? `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(`Hola ${c.nombre}, quiero agendar una revisión.`)}` : '#agendar';
-  for (const id of ['#enlace-whatsapp', '#pie-whatsapp']) $(id).href = wa;
+  for (const id of ['#enlace-whatsapp', '#pie-whatsapp', '#wa-flotante']) $(id).href = wa;
+  if (!c.whatsapp) $('#wa-flotante').removeAttribute('target');
   for (const id of ['#enlace-telefono', '#pie-telefono']) $(id).href = `tel:${c.telefono.replace(/\s/g, '')}`;
   $('#pie-correo').href = `mailto:${c.correo}`;
-  const redes = [['Instagram', c.instagram], ['Facebook', c.facebook]].filter(([, u]) => u);
+  const redes = [['Instagram', c.instagram], ['Facebook', c.facebook], ['TikTok', c.tiktok], ['YouTube', c.youtube]].filter(([, u]) => u);
   $('#pie-redes').insertAdjacentHTML('afterbegin', redes.map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener" target="_blank">${n}</a></li>`).join(''));
 
   pintarServicios();
@@ -39,6 +41,7 @@ function pintarTodo() {
   prepararAgenda();
   calcular();
   // efectos.js arranca las animaciones cuando todo está pintado.
+  iniciarHeroe(t(c.heroTexto));
   volverAlPunto();
   document.dispatchEvent(new CustomEvent('sitio-listo'));
 }
