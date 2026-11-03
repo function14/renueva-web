@@ -204,6 +204,19 @@ html[lang='es-CO'] .idioma-boton [data-lang='es'], html[lang='en'] .idioma-boton
 .escena:not([data-parte='intro']) .punto-parte:not(.activa) { opacity: 0; pointer-events: none; }
 .punto-parte.activa i { width: 28px; height: 28px; left: -14px; top: -14px; }
 
+/* Vista de radiografía: al revisar una parte la foto se vuelve transparente y aparece el componente */
+.foto-marco { background-color: #0d1320; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 28px 28px; }
+.foto-carro { transition: opacity 700ms; }
+.escena:not([data-parte='intro']) .foto-carro { opacity: 0.3; }
+.rayos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rx { opacity: 0; transition: opacity 600ms 250ms; fill: rgba(255, 122, 61, 0.22); stroke: #ff8a4c; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.rx-linea { fill: none; }
+.rx-haz { fill: rgba(255, 220, 140, 0.35); stroke: none; }
+.rx-humo { fill: rgba(220, 220, 230, 0.4); stroke: none; }
+.escena[data-parte='frenos'] .rx-frenos, .escena[data-parte='suspension'] .rx-suspension, .escena[data-parte='llantas'] .rx-llantas,
+.escena[data-parte='luces'] .rx-luces, .escena[data-parte='direccion'] .rx-direccion, .escena[data-parte='emisiones'] .rx-emisiones { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .en-vista .escena:not([data-parte='intro']) .rx { animation: latir-rx 1.8s ease-in-out infinite 900ms; } }
+@keyframes latir-rx { 50% { stroke: #ffd2b8; } }
 /* Línea de escaneo naranja que recorre la foto */
 .foto-escaneo { position: absolute; top: 0; bottom: 0; left: 0; width: 3px; z-index: 1; background: var(--naranja); box-shadow: 0 0 18px 4px rgba(232, 80, 28, 0.55); opacity: 0; pointer-events: none; }
 

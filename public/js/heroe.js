@@ -41,9 +41,10 @@ export function iniciarHeroe(textoIntro) {
     if (!p) { zoom.style.setProperty('--s', 1); zoom.style.setProperty('--tx', '0%'); zoom.style.setProperty('--ty', '0%'); return; }
     const x = parseFloat(p.style.getPropertyValue('--x'));
     const y = parseFloat(p.style.getPropertyValue('--y'));
-    const limite = 50 - 50 / ZOOM;
+    const z = parseFloat(p.dataset.zoom) || ZOOM;
+    const limite = 50 - 50 / z;
     const lim = (v) => Math.max(-limite, Math.min(limite, v));
-    zoom.style.setProperty('--s', ZOOM);
+    zoom.style.setProperty('--s', z);
     zoom.style.setProperty('--tx', `${lim(50 - x)}%`);
     zoom.style.setProperty('--ty', `${lim(50 - y)}%`);
   };
