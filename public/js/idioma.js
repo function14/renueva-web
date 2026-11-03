@@ -99,6 +99,8 @@ const EN = {
   'Sede Fontibón': 'Fontibón location',
   'Línea de revisión de la sede Alcalá': 'Inspection line at the Alcalá location',
   'Qué revisamos': 'What we check',
+  'Todo': 'Overview',
+  'A cuotas': 'Installments',
   // Portada (carrusel del carro)
   'Tu tecnomecánica sin filas': 'Your inspection, no lines',
   'Qué revisamos': 'What we check',

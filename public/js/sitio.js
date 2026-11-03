@@ -95,13 +95,15 @@ const PASOS = {
 };
 
 // Dibujos de cada forma de pago (planos, en los colores de cada marca).
+// Imagen de cada forma de pago: logos oficiales (en public/img/pagos) y, para la sede, un dibujo.
 const DIBUJOS = {
-  enLinea: `<svg viewBox="0 0 320 240"><rect x="58" y="22" width="118" height="200" rx="20" fill="#151515"/><rect x="68" y="40" width="98" height="164" rx="8" fill="#fff"/><rect x="88" y="62" width="58" height="10" rx="5" fill="#e8501c"/><rect x="80" y="86" width="74" height="8" rx="4" fill="#e6e1dc"/><rect x="80" y="102" width="56" height="8" rx="4" fill="#e6e1dc"/><rect x="80" y="166" width="74" height="24" rx="12" fill="#e8501c"/><g transform="rotate(-8 214 150)"><rect x="128" y="104" width="172" height="108" rx="14" fill="#151515"/><rect x="146" y="128" width="30" height="22" rx="4" fill="#f6c518"/><rect x="146" y="166" width="118" height="9" rx="4.5" fill="#fff" opacity=".85"/><rect x="146" y="184" width="60" height="9" rx="4.5" fill="#fff" opacity=".5"/><circle cx="256" cy="138" r="14" fill="#e8501c"/><circle cx="274" cy="138" r="14" fill="#f6c518" opacity=".9"/></g><circle cx="258" cy="52" r="30" fill="#fff"/><text x="258" y="60" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="22" fill="#151515">PSE</text></svg>`,
-  sistecredito: `<svg viewBox="0 0 320 240"><rect x="36" y="40" width="248" height="156" rx="18" fill="#fff"/><rect x="36" y="40" width="248" height="34" rx="18" fill="#0b2a6f"/><rect x="36" y="58" width="248" height="16" fill="#0b2a6f"/><rect x="58" y="92" width="72" height="84" rx="10" fill="#dfe6f5"/><circle cx="94" cy="122" r="17" fill="#0b2a6f"/><path d="M66 172c4-20 16-28 28-28s24 8 28 28z" fill="#0b2a6f"/><rect x="148" y="100" width="112" height="10" rx="5" fill="#0b2a6f"/><rect x="148" y="122" width="88" height="10" rx="5" fill="#b8c4e0"/><rect x="148" y="144" width="100" height="10" rx="5" fill="#b8c4e0"/><circle cx="262" cy="182" r="34" fill="#0b2a6f"/><path d="M246 182l11 11 21-22" fill="none" stroke="#ffd400" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  addi: `<svg viewBox="0 0 320 240"><rect x="98" y="14" width="124" height="214" rx="22" fill="#062b6b"/><rect x="108" y="32" width="104" height="180" rx="10" fill="#fff"/><circle cx="160" cy="82" r="30" fill="#0d6efd"/><path d="M146 82l10 10 19-20" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="122" y="128" width="76" height="16" rx="8" fill="#0d6efd"/><rect x="122" y="152" width="76" height="16" rx="8" fill="#cfe0ff"/><rect x="122" y="176" width="76" height="16" rx="8" fill="#cfe0ff"/><circle cx="58" cy="70" r="24" fill="#fff" opacity=".25"/><circle cx="268" cy="176" r="32" fill="#fff" opacity=".18"/></svg>`,
+  enLinea: `<div class="logos-pago"><span class="logo-ficha grande"><img src="/img/pagos/pse.jpg" alt="PSE" width="240" height="240"></span><span class="logo-ficha"><img src="/img/pagos/visa.svg" alt="Visa" width="120" height="39"></span><span class="logo-ficha"><img src="/img/pagos/mastercard.svg" alt="Mastercard" width="120" height="93"></span></div>`,
+  sistecredito: `<div class="logo-marca"><img class="logo-icono" src="/img/pagos/sistecredito.png" alt="Sistecrédito" width="512" height="512"><span class="logo-palabra">sistecrédito</span></div>`,
+  addi: `<div class="logo-marca"><span class="logo-ficha ancha"><img src="/img/pagos/addi.png" alt="Addi" width="522" height="210"></span><span class="logo-burbuja">A cuotas</span></div>`,
   enSede: `<svg viewBox="0 0 320 240"><rect x="44" y="92" width="232" height="126" rx="6" fill="#2a2a2d"/><path d="M34 60h252l-10 36H44z" fill="#e8501c"/><g fill="#fff" opacity=".9"><path d="M66 60h22l-4 36H58z"/><path d="M110 60h22l-2 36h-22z"/><path d="M154 60h22v36h-22z"/><path d="M198 60h22l2 36h-22z"/><path d="M242 60h22l8 36h-22z"/></g><rect x="70" y="122" width="78" height="96" rx="4" fill="#151515"/><rect x="172" y="122" width="78" height="54" rx="4" fill="#3d3d42"/><g transform="rotate(-10 222 196)"><rect x="168" y="168" width="112" height="56" rx="8" fill="#3fbf6f"/><circle cx="224" cy="196" r="15" fill="#2f9a57"/><text x="224" y="202" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="17" fill="#fff">$</text></g></svg>`,
 };
 
+const MINI = { enLinea: '/img/pagos/pse.jpg', sistecredito: '/img/pagos/sistecredito.png', addi: '/img/pagos/addi.png' };
 function pintarPagos() {
   const pagos = Object.entries(sitio.config.pagos);
   if (!pagos.length) { $('#pagos').hidden = true; return; }
@@ -124,7 +126,7 @@ function pintarPagos() {
       <div class="pago-visual" aria-hidden="true">${DIBUJOS[k] || DIBUJOS.enLinea}</div>
     </li>`;
   }).join('');
-  $('#pagos-puntos').innerHTML = pagos.map(([k, p], i) => `<button type="button" role="tab" aria-selected="${i === 0}" aria-controls="pago-${k}"><span>${esc(p.nombre)}</span><i aria-hidden="true"></i></button>`).join('');
+  $('#pagos-puntos').innerHTML = pagos.map(([k, p], i) => `<button type="button" role="tab" aria-selected="${i === 0}" aria-controls="pago-${k}">${MINI[k] ? `<img class="pestana-logo${k === 'addi' ? ' ancho' : ''}" src="${MINI[k]}" alt="">` : ''}<span>${esc(p.nombre)}</span><i aria-hidden="true"></i></button>`).join('');
   for (const a of $$('[data-pago]')) {
     a.addEventListener('click', () => { const r = $(`#ag-pagos input[value="${a.dataset.pago}"]`); if (r) r.checked = true; });
   }
@@ -194,7 +196,7 @@ function carruselPagos() {
   }, { passive: true });
   // Al cambiar el ancho de la ventana, la tarjeta actual se queda en su lugar.
   new ResizeObserver(() => { pista.scrollTo({ left: actual * pista.clientWidth, behavior: 'auto' }); }).observe(pista);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; programar(); }, { threshold: 0.35 }).observe(caja);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; caja.classList.toggle('en-vista-pagos', visible); programar(); }, { threshold: 0.35 }).observe(caja);
   marcar(0);
 }
 
