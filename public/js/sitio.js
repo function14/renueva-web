@@ -284,9 +284,13 @@ function crearMapa() {
   const L = window.L;
   if (!L) return;
   mapaCrc = L.map('crc-mapa', { scrollWheelZoom: false }).setView([4.70, -74.08], 11);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  const mosaico = () => `https://{s}.basemaps.cartocdn.com/${document.documentElement.dataset.tema === 'oscuro' ? 'dark_all' : 'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`;
+  const capa = L.tileLayer(mosaico(), {
+    maxZoom: 19, subdomains: 'abcd',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
   }).addTo(mapaCrc);
+  // Al cambiar entre modo claro y oscuro, el mapa cambia de mosaicos.
+  new MutationObserver(() => capa.setUrl(mosaico())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
   // La rueda del mouse solo hace zoom después de hacer clic en el mapa (si no, atrapa el scroll de la página).
   mapaCrc.on('click', () => mapaCrc.scrollWheelZoom.enable());
   mapaCrc.on('mouseout', () => mapaCrc.scrollWheelZoom.disable());

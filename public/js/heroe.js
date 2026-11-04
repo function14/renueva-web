@@ -39,8 +39,9 @@ export function iniciarHeroe(textoIntro) {
   const enfocar = (parte) => {
     const p = puntos.find((x) => x.dataset.parte === parte);
     if (!p) { zoom.style.setProperty('--s', 1); zoom.style.setProperty('--tx', '0%'); zoom.style.setProperty('--ty', '0%'); return; }
-    const x = parseFloat(p.style.getPropertyValue('--x'));
-    const y = parseFloat(p.style.getPropertyValue('--y'));
+    // Punto de enfoque: el propio (data-fx/data-fy) si la parte es larga, si no el del punto.
+    const x = parseFloat(p.dataset.fx ?? p.style.getPropertyValue('--x'));
+    const y = parseFloat(p.dataset.fy ?? p.style.getPropertyValue('--y'));
     const z = parseFloat(p.dataset.zoom) || ZOOM;
     const limite = 50 - 50 / z;
     const lim = (v) => Math.max(-limite, Math.min(limite, v));

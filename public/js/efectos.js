@@ -1,14 +1,13 @@
 // Efectos de la página: tema claro/oscuro, menú del celular, cabecera, luz del cursor, botones con imán,
-// tarjetas que se inclinan y animaciones con GSAP que se repiten al bajar y al subir.
-// Nada depende de que una animación termine: si GSAP no carga, todo se ve y funciona igual.
+// tarjetas que se inclinan y apariciones al hacer scroll (CSS) que se repiten al bajar y al subir.
+// GSAP solo se usa para el imán de los botones y la inclinación de tarjetas (con el mouse).
+// Nada depende de que una animación termine: si algo no carga, todo se ve y funciona igual.
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const gsap = window.gsap;
-const ScrollTrigger = window.ScrollTrigger;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mouse = matchMedia('(pointer: fine)').matches;
-const hayGsap = Boolean(gsap && ScrollTrigger) && !reducido;
 
 // ---------- Tema ----------
 function tema() {
@@ -117,87 +116,69 @@ function inclinar() {
   }, { passive: true });
 }
 
-// ---------- Animaciones con GSAP ----------
+// ---------- Apariciones al hacer scroll (transiciones CSS + IntersectionObserver) ----------
+// Más livianas que animar con GSAP en cada cuadro: el navegador mueve las capas por su cuenta.
+// Al bajar los elementos suben desde abajo; al volver a subir, los que salieron por arriba bajan desde arriba.
 function partirPalabras(h) {
   if (h.dataset.partido) return;
   h.dataset.partido = '1';
-  const texto = h.textContent.trim().replace(/\s+/g, ' ');
-  h.setAttribute('aria-label', texto);
+  h.setAttribute('aria-label', h.textContent.trim().replace(/\s+/g, ' '));
   // Conserva los <span> con id (ej. el número de sedes) como una palabra.
   const partes = [];
   for (const nodo of h.childNodes) {
     if (nodo.nodeType === 1) partes.push(nodo.outerHTML);
     else partes.push(...nodo.textContent.split(/\s+/).filter(Boolean));
   }
-  h.innerHTML = partes.map((p) => `<span class="mascara" aria-hidden="true"><span class="palabra-sube">${p}</span></span>`).join(' ');
+  h.innerHTML = partes.map((p, i) => `<span class="mascara" aria-hidden="true"><span class="palabra-sube" style="--i:${i}">${p}</span></span>`).join(' ');
+}
+
+let observador;
+function vigilar(elementos) {
+  for (const el of elementos) {
+    if (el.classList.contains('rv')) continue;
+    el.classList.add('rv');
+    observador.observe(el);
+  }
+}
+
+// selector → { y: distancia en px, cascada: retraso escalonado entre hermanos }
+function revelar(selector, { y = 40, cascada = false } = {}) {
+  const items = $$(selector);
+  items.forEach((el, i) => {
+    el.style.setProperty('--rv-y', `${y}px`);
+    if (cascada) el.style.setProperty('--rv-d', `${(i % 6) * 70}ms`);
+  });
+  vigilar(items);
 }
 
 function animaciones() {
-  if (!hayGsap) return;
-  gsap.registerPlugin(ScrollTrigger);
+  if (reducido || !('IntersectionObserver' in window)) return;
+  observador = new IntersectionObserver((entradas) => {
+    for (const e of entradas) {
+      if (e.isIntersecting) {
+        e.target.classList.remove('desde-arriba');
+        e.target.classList.add('visto');
+      } else {
+        // Salió por arriba (se bajó la página) o por abajo (se subió).
+        e.target.classList.toggle('desde-arriba', e.boundingClientRect.top < 0);
+        e.target.classList.remove('visto');
+      }
+    }
+  }, { rootMargin: '0px 0px -6% 0px' });
 
-  // La cinta se inclina con la velocidad del scroll
-  const inclinarCinta = gsap.quickTo('.cinta-pista span', 'skewX', { duration: 0.5, ease: 'power3.out' });
-  ScrollTrigger.create({ onUpdate: (s) => inclinarCinta(gsap.utils.clamp(-12, 12, s.getVelocity() / -150)) });
-
-  // Títulos: cada palabra entra desde su máscara; al bajar suben desde abajo, al subir bajan desde arriba.
   for (const h of $$('.sec-titulo h2, .precio-izq h2, .crc-texto h2, .agendar-texto h2')) {
     partirPalabras(h);
-    const palabras = h.querySelectorAll('.palabra-sube');
-    gsap.set(palabras, { yPercent: 115 });
-    ScrollTrigger.create({
-      trigger: h, start: 'top 92%', end: 'bottom 6%',
-      onEnter: () => gsap.fromTo(palabras, { yPercent: 115, rotate: 4 }, { yPercent: 0, rotate: 0, duration: 0.9, ease: 'expo.out', stagger: 0.045, overwrite: true }),
-      onEnterBack: () => gsap.fromTo(palabras, { yPercent: -115, rotate: -4 }, { yPercent: 0, rotate: 0, duration: 0.9, ease: 'expo.out', stagger: { each: 0.045, from: 'end' }, overwrite: true }),
-      onLeave: () => gsap.to(palabras, { yPercent: -115, duration: 0.4, ease: 'power2.in', stagger: 0.02, overwrite: true }),
-      onLeaveBack: () => gsap.to(palabras, { yPercent: 115, duration: 0.4, ease: 'power2.in', stagger: { each: 0.02, from: 'end' }, overwrite: true }),
-    });
+    h.classList.add('rv-titulo');
   }
-  revelar('.sec-titulo p, .crc-texto > p, .agendar-texto > p', { y: 24, retraso: 0.12 });
-  revelar('.consulta-caja, .precio-caja, .carrusel, .crc-mapa-caja, .agendar-caja, .pasos-caja', { y: 70, escala: 0.96 });
-  revelar('.servicio', { y: 50, giro: 10, cascada: true });
-  revelar('.paso, .llevar', { y: 50, giro: 10, cascada: true });
+  vigilar($$('.rv-titulo'));
+  revelar('.sec-titulo p, .crc-texto > p, .agendar-texto > p', { y: 24 });
+  revelar('.consulta-caja, .precio-caja, .carrusel, .crc-mapa-caja, .agendar-caja, .pasos-caja', { y: 60 });
+  revelar('.servicio', { y: 50, cascada: true });
+  revelar('.paso, .llevar', { y: 50, cascada: true });
   revelar('.faq-lista details', { y: 30, cascada: true });
   revelar('.crc-incluye li, .precio-lista li', { y: 20, cascada: true });
   revelar('.pie-marca, .pie-fila', { y: 40 });
-  cascadaSedes();
-
-  // Cuando la página cambia de alto (filtros, resultados, fuentes), se recalculan las posiciones;
-  // si no, lo de abajo se queda esperando y no aparece.
-  let alto = 0;
-  let espera;
-  new ResizeObserver(() => {
-    const h = document.documentElement.scrollHeight;
-    if (Math.abs(h - alto) < 2) return;
-    alto = h;
-    clearTimeout(espera);
-    espera = setTimeout(() => ScrollTrigger.refresh(), 150);
-  }).observe(document.body);
-}
-
-// Aparición según la dirección del scroll: al bajar los elementos suben desde abajo; al volver a subir,
-// los que estaban arriba bajan desde arriba. Al salir de la pantalla se desvanecen hacia el lado por donde salen.
-// Solo transform y opacidad (no recalcula la página). En lotes, las tarjetas entran en cascada.
-function revelar(selector, { y = 40, escala = 1, giro = 0, retraso = 0, cascada = false } = {}) {
-  ScrollTrigger.getAll().filter((t) => t.vars.id === selector).forEach((t) => t.kill());
-  const items = $$(selector);
-  if (!items.length) return;
-  const fuera = (dir) => ({ opacity: 0, y: y * dir, scale: escala, rotateX: giro * dir, transformPerspective: 900 });
-  gsap.set(items, fuera(1));
-  const entrar = (lote, dir) => gsap.fromTo(lote, fuera(dir), {
-    opacity: 1, y: 0, scale: 1, rotateX: 0, duration: 0.95, ease: 'expo.out', delay: retraso,
-    stagger: cascada ? { each: 0.08, from: dir > 0 ? 'start' : 'end' } : 0, overwrite: true,
-  });
-  const salir = (lote, dir) => gsap.to(lote, { ...fuera(dir), duration: 0.45, ease: 'power2.in', overwrite: true });
-  ScrollTrigger.batch(items, {
-    id: selector, start: 'top 94%', end: 'bottom 4%',
-    onEnter: (l) => entrar(l, 1), onEnterBack: (l) => entrar(l, -1),
-    onLeave: (l) => salir(l, -1), onLeaveBack: (l) => salir(l, 1),
-  });
-}
-function cascadaSedes() {
-  revelar('.sede', { y: 50, giro: 10, cascada: true });
-  ScrollTrigger.refresh();
+  revelar('.sede', { y: 50, cascada: true });
 }
 
 // Barra de progreso de lectura arriba de la página.
@@ -231,7 +212,6 @@ tema();
 progreso();
 flechas();
 cabecera();
-luzCursor();
 botones();
 inclinar();
 // La portada: el nombre sube línea por línea (CSS, una sola vez).
@@ -240,4 +220,5 @@ requestAnimationFrame(() => document.body.classList.add('listo'));
 const arrancar = () => { animaciones(); };
 if (document.querySelector('#lista-servicios .servicio')) arrancar();
 else document.addEventListener('sitio-listo', arrancar, { once: true });
-document.addEventListener('sedes-pintadas', () => { if (hayGsap && ScrollTrigger.getAll().length) cascadaSedes(); });
+// Las sedes se vuelven a pintar al filtrar u ordenar: las nuevas tarjetas también aparecen.
+document.addEventListener('sedes-pintadas', () => { if (observador) revelar('.sede', { y: 50, cascada: true }); });
