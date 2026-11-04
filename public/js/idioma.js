@@ -78,6 +78,18 @@ export function volverAlPunto() {
 }
 
 const EN = {
+  // CRC cercanos y pie
+  'CRC cercanos': 'Nearby CRCs',
+  'Encuentra un CRC cerca de ti': 'Find a CRC near you',
+  'Los CRC (Centros de Reconocimiento de Conductores) expiden el certificado de aptitud física, mental y de coordinación que pide el tránsito para sacar o renovar la licencia. En el mapa ves los más cercanos a ti o a nuestras sedes.': 'CRCs (Driver Assessment Centers) issue the physical, mental and coordination fitness certificate required to get or renew your driver’s license. The map shows the ones closest to you or to our locations.',
+  'Mapa de CRC cercanos y sedes de Auto Más': 'Map of nearby CRCs and Auto Más locations',
+  'CRC': 'CRC',
+  'Revisión, peritaje y SOAT, y te ayudamos a encontrar el CRC más cercano para tu licencia.': 'Inspection, appraisal and SOAT, plus help finding the closest CRC for your license.',
+  'El certificado para sacar o renovar la licencia lo expide un CRC. En el mapa te mostramos los más cercanos.': 'The certificate to get or renew your license is issued by a CRC. The map shows the closest ones.',
+  'Ver CRC cercanos': 'See nearby CRCs',
+  'Aún no hay CRC registrados.': 'No CRCs registered yet.',
+  'Revisión técnico-mecánica y de emisiones en nueve sedes de Bogotá y la Sabana.': 'Technical-mechanical and emissions inspection at nine locations in Bogotá and the Sabana.',
+  'Agendar mi revisión': 'Book my inspection',
   // Tres pasos y qué llevar
   'Tu revisión en 3 pasos': 'Your inspection in 3 steps',
   'Sin filas y sin vueltas: así de fácil es tener tu tecnomecánica al día.': 'No lines, no hassle: that’s how easy it is to keep your inspection up to date.',

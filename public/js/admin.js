@@ -241,7 +241,7 @@ function formCentro(c = { visible: true }) {
 
 function centros() {
   const ejemplos = datos.centros.some((c) => /ejemplo/i.test(c.nombre));
-  return `${cabeza('Centros médicos (CRC)', 'Los centros de reconocimiento de conductores que recomiendan. La página muestra los tres más cercanos a la persona o a la sede que elija.')}
+  return `${cabeza('CRC cercanos', 'Los Centros de Reconocimiento de Conductores (CRC) que se muestran en el mapa. La página muestra los tres más cercanos a la persona o a la sede que elija.')}
     ${ejemplos ? '<p class="ejemplo">Los centros que dicen «(ejemplo)» son de muestra: cámbialos por los centros aliados reales o elimínalos.</p>' : ''}
     <div class="items" style="margin-top:16px">${datos.centros.map((c) => `
       <details class="item" data-id="${c.id}">
@@ -249,7 +249,7 @@ function centros() {
           <span class="item-estado${c.visible ? '' : ' oculta'}">${c.visible ? 'Visible' : 'Oculto'}</span></summary>
         ${formCentro(c)}
       </details>`).join('')}
-      <details class="item" data-id="nuevo-centro"><summary><span></span><span class="item-titulo">+ Agregar un centro médico</span><span></span></summary>${formCentro()}</details>
+      <details class="item" data-id="nuevo-centro"><summary><span></span><span class="item-titulo">+ Agregar un CRC</span><span></span></summary>${formCentro()}</details>
     </div>`;
 }
 

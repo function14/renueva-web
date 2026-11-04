@@ -140,29 +140,26 @@ function animaciones() {
   const inclinarCinta = gsap.quickTo('.cinta-pista span', 'skewX', { duration: 0.5, ease: 'power3.out' });
   ScrollTrigger.create({ onUpdate: (s) => inclinarCinta(gsap.utils.clamp(-12, 12, s.getVelocity() / -150)) });
 
-  // Títulos de sección: cada palabra sube desde una máscara; se repite al bajar y al subir.
+  // Títulos: cada palabra entra desde su máscara; al bajar suben desde abajo, al subir bajan desde arriba.
   for (const h of $$('.sec-titulo h2, .precio-izq h2, .crc-texto h2, .agendar-texto h2')) {
     partirPalabras(h);
-    gsap.fromTo(h.querySelectorAll('.palabra-sube'), { yPercent: 115, rotate: 4 }, {
-      yPercent: 0, rotate: 0, duration: 0.85, ease: 'expo.out', stagger: 0.05,
-      scrollTrigger: { trigger: h, start: 'top 90%', toggleActions: 'play none none reverse' },
+    const palabras = h.querySelectorAll('.palabra-sube');
+    gsap.set(palabras, { yPercent: 115 });
+    ScrollTrigger.create({
+      trigger: h, start: 'top 92%', end: 'bottom 6%',
+      onEnter: () => gsap.fromTo(palabras, { yPercent: 115, rotate: 4 }, { yPercent: 0, rotate: 0, duration: 0.9, ease: 'expo.out', stagger: 0.045, overwrite: true }),
+      onEnterBack: () => gsap.fromTo(palabras, { yPercent: -115, rotate: -4 }, { yPercent: 0, rotate: 0, duration: 0.9, ease: 'expo.out', stagger: { each: 0.045, from: 'end' }, overwrite: true }),
+      onLeave: () => gsap.to(palabras, { yPercent: -115, duration: 0.4, ease: 'power2.in', stagger: 0.02, overwrite: true }),
+      onLeaveBack: () => gsap.to(palabras, { yPercent: 115, duration: 0.4, ease: 'power2.in', stagger: { each: 0.02, from: 'end' }, overwrite: true }),
     });
   }
-  for (const p of $$('.sec-titulo p, .crc-texto > p, .agendar-texto > p')) {
-    gsap.fromTo(p, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', delay: 0.15, scrollTrigger: { trigger: p, start: 'top 92%', toggleActions: 'play none none reverse' } });
-  }
-
-  // Bloques grandes
-  for (const el of $$('.consulta-caja, .precio-caja, .carrusel, .crc-mapa-caja, .agendar-caja')) {
-    gsap.fromTo(el, { y: 60, opacity: 0, scale: 0.97 }, {
-      y: 0, opacity: 1, scale: 1, duration: 0.9, ease: 'expo.out', clearProps: 'scale',
-      scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none reverse' },
-    });
-  }
-  cascada('.servicio');
-  cascada('.faq-lista details');
-  cascada('.crc-incluye li');
-  cascada('.precio-lista li');
+  revelar('.sec-titulo p, .crc-texto > p, .agendar-texto > p', { y: 24, retraso: 0.12 });
+  revelar('.consulta-caja, .precio-caja, .carrusel, .crc-mapa-caja, .agendar-caja, .pasos-caja', { y: 70, escala: 0.96 });
+  revelar('.servicio', { y: 50, giro: 10, cascada: true });
+  revelar('.paso, .llevar', { y: 50, giro: 10, cascada: true });
+  revelar('.faq-lista details', { y: 30, cascada: true });
+  revelar('.crc-incluye li, .precio-lista li', { y: 20, cascada: true });
+  revelar('.pie-marca, .pie-fila', { y: 40 });
   cascadaSedes();
 
   // Cuando la página cambia de alto (filtros, resultados, fuentes), se recalculan las posiciones;
@@ -178,26 +175,61 @@ function animaciones() {
   }).observe(document.body);
 }
 
-// Tarjetas en cascada, al bajar aparecen y al subir se repliegan.
-function cascada(selector) {
+// Aparición según la dirección del scroll: al bajar los elementos suben desde abajo; al volver a subir,
+// los que estaban arriba bajan desde arriba. Al salir de la pantalla se desvanecen hacia el lado por donde salen.
+// Solo transform y opacidad (no recalcula la página). En lotes, las tarjetas entran en cascada.
+function revelar(selector, { y = 40, escala = 1, giro = 0, retraso = 0, cascada = false } = {}) {
   ScrollTrigger.getAll().filter((t) => t.vars.id === selector).forEach((t) => t.kill());
   const items = $$(selector);
   if (!items.length) return;
-  gsap.set(items, { opacity: 0, y: 40 });
+  const fuera = (dir) => ({ opacity: 0, y: y * dir, scale: escala, rotateX: giro * dir, transformPerspective: 900 });
+  gsap.set(items, fuera(1));
+  const entrar = (lote, dir) => gsap.fromTo(lote, fuera(dir), {
+    opacity: 1, y: 0, scale: 1, rotateX: 0, duration: 0.95, ease: 'expo.out', delay: retraso,
+    stagger: cascada ? { each: 0.08, from: dir > 0 ? 'start' : 'end' } : 0, overwrite: true,
+  });
+  const salir = (lote, dir) => gsap.to(lote, { ...fuera(dir), duration: 0.45, ease: 'power2.in', overwrite: true });
   ScrollTrigger.batch(items, {
-    id: selector,
-    start: 'top 94%',
-    onEnter: (lote) => gsap.to(lote, { opacity: 1, y: 0, duration: 0.7, ease: 'expo.out', stagger: 0.07, overwrite: true }),
-    onLeaveBack: (lote) => gsap.to(lote, { opacity: 0, y: 40, duration: 0.3, overwrite: true }),
+    id: selector, start: 'top 94%', end: 'bottom 4%',
+    onEnter: (l) => entrar(l, 1), onEnterBack: (l) => entrar(l, -1),
+    onLeave: (l) => salir(l, -1), onLeaveBack: (l) => salir(l, 1),
   });
 }
 function cascadaSedes() {
-  cascada('.sede');
+  revelar('.sede', { y: 50, giro: 10, cascada: true });
   ScrollTrigger.refresh();
+}
+
+// Barra de progreso de lectura arriba de la página.
+function progreso() {
+  const barra = document.createElement('div');
+  barra.className = 'progreso';
+  barra.setAttribute('aria-hidden', 'true');
+  document.body.append(barra);
+  let pendiente = false;
+  addEventListener('scroll', () => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      barra.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      pendiente = false;
+    });
+  }, { passive: true });
+}
+
+// Los botones principales llevan una flecha que avanza al pasar el mouse.
+function flechas() {
+  for (const b of $$('.boton-naranja.boton-grande, .heroe-acciones .boton, .boton-negro')) {
+    if (b.querySelector('.boton-flecha')) continue;
+    b.insertAdjacentHTML('beforeend', '<svg class="boton-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>');
+  }
 }
 
 // ---------- Arranque ----------
 tema();
+progreso();
+flechas();
 cabecera();
 luzCursor();
 botones();

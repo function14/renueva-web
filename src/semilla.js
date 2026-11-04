@@ -66,7 +66,7 @@ export function crearSemilla() {
       },
       {
         id: 'crc', nombre: 'Certificado de conductor (CRC)', corto: 'CRC', visible: true, orden: 4,
-        resumen: 'El examen médico para sacar o renovar la licencia se hace en un centro de reconocimiento. Te decimos cuál te queda más cerca.',
+        resumen: 'El certificado para sacar o renovar la licencia lo expide un CRC. En el mapa te mostramos los más cercanos.',
         incluye: ['Visión y audición', 'Coordinación motriz', 'Evaluación psicológica', 'Examen médico general', 'Certificado al RUNT'],
         precios: [],
       },
@@ -87,11 +87,11 @@ export function crearSemilla() {
 
     // Centros de reconocimiento de conductores aliados: de EJEMPLO, el cliente debe poner los reales.
     centros: [
-      { id: id('c'), nombre: 'Centro médico aliado Norte (ejemplo)', direccion: 'Calle 140 # 19-30, Bogotá', telefono: '', lat: 4.7225, lng: -74.0470, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
-      { id: id('c'), nombre: 'Centro médico aliado Chapinero (ejemplo)', direccion: 'Calle 63 # 24-15, Bogotá', telefono: '', lat: 4.6555, lng: -74.0700, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
-      { id: id('c'), nombre: 'Centro médico aliado Sur (ejemplo)', direccion: 'Calle 22 sur # 27-10, Bogotá', telefono: '', lat: 4.5860, lng: -74.1080, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
-      { id: id('c'), nombre: 'Centro médico aliado Occidente (ejemplo)', direccion: 'Carrera 100 # 17-40, Bogotá', telefono: '', lat: 4.6720, lng: -74.1350, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
-      { id: id('c'), nombre: 'Centro médico aliado Sabana (ejemplo)', direccion: 'Calle 3 # 5-20, Chía', telefono: '', lat: 4.8620, lng: -74.0580, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
+      { id: id('c'), nombre: 'CRC Norte (ejemplo)', direccion: 'Calle 140 # 19-30, Bogotá', telefono: '', lat: 4.7225, lng: -74.0470, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
+      { id: id('c'), nombre: 'CRC Chapinero (ejemplo)', direccion: 'Calle 63 # 24-15, Bogotá', telefono: '', lat: 4.6555, lng: -74.0700, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
+      { id: id('c'), nombre: 'CRC Sur (ejemplo)', direccion: 'Calle 22 sur # 27-10, Bogotá', telefono: '', lat: 4.5860, lng: -74.1080, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
+      { id: id('c'), nombre: 'CRC Occidente (ejemplo)', direccion: 'Carrera 100 # 17-40, Bogotá', telefono: '', lat: 4.6720, lng: -74.1350, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
+      { id: id('c'), nombre: 'CRC Sabana (ejemplo)', direccion: 'Calle 3 # 5-20, Chía', telefono: '', lat: 4.8620, lng: -74.0580, nota: 'Lleva tu cédula y gafas o lentes si los usas.', visible: true },
     ],
 
     preguntas: [

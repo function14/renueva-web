@@ -168,8 +168,9 @@ html[lang='es-CO'] .idioma-boton [data-lang='es'], html[lang='en'] .idioma-boton
 
 .escena { width: min(1100px, 100%, max(560px, calc((100svh - 560px) * 2.33))); margin: 6px 0 0; }
 .foto-marco {
-  position: relative; aspect-ratio: 1600 / 686; border-radius: 28px; overflow: hidden; isolation: isolate;
-  background: var(--tarjeta-2); box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--borde);
+  position: relative; aspect-ratio: 1600 / 609; overflow: hidden; isolation: isolate;
+  /* Sin recuadro: el carro va suelto; al acercarse, los bordes se desvanecen en vez de cortarse. */
+
 }
 .foto-zoom {
   --s: 1; position: absolute; inset: 0; transform-origin: 50% 50%;
@@ -178,8 +179,17 @@ html[lang='es-CO'] .idioma-boton [data-lang='es'], html[lang='en'] .idioma-boton
 }
 .foto-carro { width: 100%; height: 100%; object-fit: cover; }
 /* Viñeta suave para que los puntos y el texto resalten; se oscurece al acercarse. */
-.foto-velo { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 55%, transparent 55%, rgba(0, 0, 0, 0.35)); transition: opacity 600ms; }
-.escena:not([data-parte='intro']) .foto-velo { opacity: 0.6; }
+.escena:not([data-parte='intro']) .foto-marco {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.foto-velo { display: none; }
+/* Sombra en el piso, bajo las ruedas */
+.escena { position: relative; }
+.escena::after { content: ''; position: absolute; left: 5%; right: 3%; bottom: -2.5%; height: 7%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.42), transparent); transition: opacity 600ms; }
+[data-tema='oscuro'] .escena::after { background: radial-gradient(closest-side, rgba(0, 0, 0, 0.8), transparent); }
+.escena:not([data-parte='intro'])::after { opacity: 0; }
 
 /* Puntos sobre las partes del carro (se contraescalan para no crecer con el zoom). */
 .punto-parte {
@@ -205,9 +215,8 @@ html[lang='es-CO'] .idioma-boton [data-lang='es'], html[lang='en'] .idioma-boton
 .punto-parte.activa i { width: 28px; height: 28px; left: -14px; top: -14px; }
 
 /* Vista de radiografía: al revisar una parte la foto se vuelve transparente y aparece el componente */
-.foto-marco { background-color: #0d1320; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 28px 28px; }
 .foto-carro { transition: opacity 700ms; }
-.escena:not([data-parte='intro']) .foto-carro { opacity: 0.3; }
+.escena:not([data-parte='intro']) .foto-carro { opacity: 0.22; }
 .rayos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rx { opacity: 0; transition: opacity 600ms 250ms; fill: rgba(255, 122, 61, 0.22); stroke: #ff8a4c; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
 .rx-linea { fill: none; }
@@ -694,3 +703,31 @@ main { position: relative; z-index: 1; }
   .cinta-pista, .punto-vivo, .marca-tu { animation: none; }
   .boton::after { display: none; }
 }
+
+/* ---------- Botones: refinados ---------- */
+.boton { transition: background-color 250ms, color 250ms, box-shadow 300ms, transform 300ms var(--facil); }
+.boton:focus-visible { outline: 3px solid var(--naranja); outline-offset: 3px; }
+.boton:active { transform: scale(0.96); transition-duration: 120ms; }
+.boton-naranja:hover { box-shadow: 0 16px 36px -12px rgba(232, 80, 28, 0.85), inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
+.boton-contorno { transition: box-shadow 250ms, color 250ms, background-color 250ms, transform 300ms var(--facil); }
+.boton-contorno:hover { background: color-mix(in srgb, var(--naranja) 10%, transparent); }
+.boton-flecha { position: relative; z-index: 1; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform 350ms var(--facil); }
+.boton:hover .boton-flecha { transform: translateX(4px); }
+.boton:active .boton-flecha { transform: translateX(8px); }
+/* Pestañas y filtros: el cambio de selección se nota */
+.carrusel-tabs button, .heroe-partes button, .filtro button, .precio-tabs button, .opciones span { transition: background-color 250ms, color 250ms, transform 300ms var(--facil), box-shadow 250ms; }
+.carrusel-tabs button:active, .heroe-partes button:active, .filtro button:active, .precio-tabs button:active { transform: scale(0.95); }
+/* Barra de progreso de lectura */
+.progreso { position: fixed; left: 0; right: 0; top: 0; z-index: 1100; height: 3px; background: var(--naranja); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .boton-flecha { transition: none; }
+}
+
+/* ---------- Pie: logo real de Auto Más ---------- */
+.pie-marca { display: grid; justify-items: center; gap: 22px; text-align: center; max-width: var(--ancho); margin: 0 auto; padding: clamp(32px, 5vw, 56px) 24px; border-radius: 32px; background: #fe670e; color: #140b06; position: relative; overflow: hidden; }
+.pie-marca::before { content: ''; position: absolute; width: 520px; height: 520px; right: -200px; top: -260px; border-radius: 50%; border: 80px solid rgba(255, 255, 255, 0.08); pointer-events: none; }
+.pie-logo { position: relative; display: block; width: min(420px, 80%); height: auto; }
+.pie-lema { position: relative; max-width: 42ch; font-size: var(--t-lead); font-weight: 600; line-height: 1.35; }
+.pie-marca .boton { position: relative; background: #151515; color: #fff; box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.6); }
+.pie-marca .boton:hover { background: #000; }
+@media (max-width: 600px) { .pie-marca { border-radius: 24px; padding: 30px 18px; } .pie-marca .boton { width: 100%; } }

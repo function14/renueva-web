@@ -57,7 +57,7 @@ function pintarServicios() {
   $('#lista-servicios').innerHTML = sitio.servicios.map((s) => {
     const min = s.precios.length ? Math.min(...s.precios.map((p) => p.valor)) : null;
     const precio = min ? t('Desde {p}', { p: pesos(min) })
-      : s.id === 'crc' ? '<a href="#crc">Ver el centro más cercano</a>'
+      : s.id === 'crc' ? '<a href="#crc">Ver CRC cercanos</a>'
       : s.id === 'soat' && sitio.config.soat?.enlace ? `<a href="${esc(sitio.config.soat.enlace)}" target="_blank" rel="noopener">Cotizar mi SOAT</a>`
       : 'Valor según tarifa oficial';
     return `<article class="servicio tarjeta-luz" data-inclinar>
@@ -262,7 +262,7 @@ $('#btn-ubicacion').addEventListener('click', async () => {
   }
 });
 
-// ---------- CRC: centro médico más cercano, con mapa ----------
+// ---------- CRC cercanos (Centros de Reconocimiento de Conductores), con mapa ----------
 function pintarCrc() {
   const crc = sitio.servicios.find((s) => s.id === 'crc');
   if (crc) $('#crc-incluye').innerHTML = crc.incluye.map((x) => `<li>${esc(x)}</li>`).join('');
@@ -271,7 +271,7 @@ function pintarCrc() {
   crearMapa();
 }
 
-// Mapa de OpenStreetMap (Leaflet): centros médicos numerados por cercanía, las sedes y la ubicación del visitante.
+// Mapa de OpenStreetMap (Leaflet): CRC numerados por cercanía, las sedes y la ubicación del visitante.
 let mapaCrc;
 let capaCentros;
 let marcaOrigen;
@@ -310,7 +310,7 @@ function mostrarCentros(origen, etiqueta, esPersona = false) {
         <span class="centro-km">${km(c.km)}</span>
         <p>${esc(c.direccion)}${c.telefono ? ` · ${esc(c.telefono)}` : ''}</p>
       </button>`).join('')
-    : '<p class="crc-vacio">Aún no hay centros médicos registrados.</p>';
+    : '<p class="crc-vacio">Aún no hay CRC registrados.</p>';
 
   if (!mapaCrc) return;
   const L = window.L;
