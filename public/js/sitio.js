@@ -95,12 +95,12 @@ const PASOS = {
 };
 
 // Dibujos de cada forma de pago (planos, en los colores de cada marca).
-// Imagen de cada forma de pago: logos oficiales (en public/img/pagos) y, para la sede, un dibujo.
+// Imagen de cada forma de pago: logos oficiales (en public/img/pagos) y, para la sede, la foto de un local.
 const DIBUJOS = {
   enLinea: `<div class="logos-pago"><span class="logo-ficha grande"><img src="/img/pagos/pse.jpg" alt="PSE" width="240" height="240"></span><span class="logo-ficha"><img src="/img/pagos/visa.svg" alt="Visa" width="120" height="39"></span><span class="logo-ficha"><img src="/img/pagos/mastercard.svg" alt="Mastercard" width="120" height="93"></span></div>`,
   sistecredito: `<div class="logo-marca"><img class="logo-icono" src="/img/pagos/sistecredito.png" alt="Sistecrédito" width="512" height="512"><span class="logo-palabra">sistecrédito</span></div>`,
   addi: `<div class="logo-marca"><span class="logo-ficha ancha"><img src="/img/pagos/addi.png" alt="Addi" width="522" height="210"></span><span class="logo-burbuja">A cuotas</span></div>`,
-  enSede: `<svg viewBox="0 0 320 240"><rect x="44" y="92" width="232" height="126" rx="6" fill="#2a2a2d"/><path d="M34 60h252l-10 36H44z" fill="#e8501c"/><g fill="#fff" opacity=".9"><path d="M66 60h22l-4 36H58z"/><path d="M110 60h22l-2 36h-22z"/><path d="M154 60h22v36h-22z"/><path d="M198 60h22l2 36h-22z"/><path d="M242 60h22l8 36h-22z"/></g><rect x="70" y="122" width="78" height="96" rx="4" fill="#151515"/><rect x="172" y="122" width="78" height="54" rx="4" fill="#3d3d42"/><g transform="rotate(-10 222 196)"><rect x="168" y="168" width="112" height="56" rx="8" fill="#3fbf6f"/><circle cx="224" cy="196" r="15" fill="#2f9a57"/><text x="224" y="202" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="17" fill="#fff">$</text></g></svg>`,
+  enSede: `<figure class="pago-foto"><img src="/fotos/calle-63.jpg" alt="Sede Calle 63 de CDA Auto Más" width="617" height="427" loading="lazy"><figcaption>Paga en cualquiera de nuestras sedes</figcaption></figure>`,
 };
 
 const MINI = { enLinea: '/img/pagos/pse.jpg', sistecredito: '/img/pagos/sistecredito.png', addi: '/img/pagos/addi.png' };

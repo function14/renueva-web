@@ -78,6 +78,8 @@ export function volverAlPunto() {
 }
 
 const EN = {
+  'Paga en cualquiera de nuestras sedes': 'Pay at any of our locations',
+  'Sede Calle 63 de CDA Auto Más': 'CDA Auto Más Calle 63 location',
   // CRC cercanos y pie
   'CRC cercanos': 'Nearby CRCs',
   'Encuentra un CRC cerca de ti': 'Find a CRC near you',
