@@ -284,13 +284,24 @@ function crearMapa() {
   const L = window.L;
   if (!L) return;
   mapaCrc = L.map('crc-mapa', { scrollWheelZoom: false }).setView([4.70, -74.08], 11);
-  const mosaico = () => `https://{s}.basemaps.cartocdn.com/${document.documentElement.dataset.tema === 'oscuro' ? 'dark_all' : 'rastertiles/voyager'}/{z}/{x}/{y}{r}.png`;
-  const capa = L.tileLayer(mosaico(), {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>',
-  }).addTo(mapaCrc);
+  // Mosaicos sin clave: OpenStreetMap en modo claro; en modo oscuro el gris oscuro de Esri con los nombres
+  // de calles encima (mosaicos oscuros de verdad: un filtro CSS sobre el mapa hacía lento el scroll).
+  const ATRIB_OSM = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  const ATRIB_ESRI = 'Mapa © <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>, HERE, Garmin, © OpenStreetMap';
+  const esri = (capa) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${capa}/MapServer/tile/{z}/{y}/{x}`;
+  const claro = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: ATRIB_OSM });
+  const oscuro = L.layerGroup([
+    L.tileLayer(esri('World_Dark_Gray_Base'), { maxZoom: 16, attribution: ATRIB_ESRI }),
+    L.tileLayer(esri('World_Dark_Gray_Reference'), { maxZoom: 16 }),
+  ]);
+  const ponerMosaicos = () => {
+    const esOscuro = document.documentElement.dataset.tema === 'oscuro';
+    mapaCrc.removeLayer(esOscuro ? claro : oscuro);
+    mapaCrc.addLayer(esOscuro ? oscuro : claro);
+  };
+  ponerMosaicos();
   // Al cambiar entre modo claro y oscuro, el mapa cambia de mosaicos.
-  new MutationObserver(() => capa.setUrl(mosaico())).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+  new MutationObserver(ponerMosaicos).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
   // La rueda del mouse solo hace zoom después de hacer clic en el mapa (si no, atrapa el scroll de la página).
   mapaCrc.on('click', () => mapaCrc.scrollWheelZoom.enable());
   mapaCrc.on('mouseout', () => mapaCrc.scrollWheelZoom.disable());
