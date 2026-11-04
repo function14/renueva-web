@@ -1,0 +1,91 @@
+# CDA Auto Más: qué se hizo
+
+Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes en Bogotá, Cajicá y Cota), con
+**panel de administración** para cambiar el contenido sin tocar código. Hecha por CENFIA entre el 1 y el 3 de noviembre de 2026.
+
+- **Web publicada:** https://cda-auto-mas.vercel.app
+- **Panel:** https://cda-auto-mas.vercel.app/admin (usuario y contraseña en `ACCESOS.md`; cámbiala en «Mi cuenta»)
+- **Código:** repositorio privado `trabajos-de-cenfia`, carpeta `cda/cda-web`, rama `cambio/cda-web`
+
+---
+
+## 1. La página pública
+
+| Sección | Qué hace |
+|---|---|
+| **Cabecera** | Logo real de Auto Más, menú (en celular se abre con el botón de tres rayas), botón **ES / EN** para el idioma, botón **sol / luna** para modo claro u oscuro y botón «Agendar». Se esconde al bajar y vuelve al subir. |
+| **Portada** | Foto real de un Renault Logan sin fondo. Un carrusel muestra lo que se revisa: frenos, suspensión, llantas, luces, dirección y emisiones. En cada parte la cámara se acerca, la foto se vuelve transparente como una radiografía y aparece dibujado en naranja el componente (disco de freno, resorte, llanta, foco, timón y dirección, tubo de escape). Avanza solo cada 5 s, tiene pestañas, flechas, puntos tocables sobre el carro y se desliza con el dedo. |
+| **Cinta naranja** | Servicios y formas de pago desplazándose. |
+| **Todo para tu vehículo** | Tecnomecánica, peritaje, SOAT y CRC, con lo que incluye cada uno y el precio desde. |
+| **¿Cuándo te toca la revisión?** | La persona escribe su placa sobre una placa amarilla colombiana y la fecha de matrícula. La página calcula cuándo vence la tecnomecánica (carros particulares a los 5 años, motos y servicio público a los 2, luego cada año; Decreto 019 de 2012), cuánto cuesta y qué sede le sirve. Si la placa es de moto (ABC12D) cambia sola a «Moto». |
+| **Precio claro** | Tarifa de la tecnomecánica por tipo de vehículo, con lo que incluye. |
+| **Paga como quieras** | Carrusel con pestañas: **Pago en línea** (logos oficiales de PSE, Visa y Mastercard), **Sistecrédito** (logo oficial, verde), **Addi** (logo oficial) y **En la sede** (foto real de la sede Calle 63). Cada una con sus 3 pasos y botón. Si el panel tiene un enlace de pago, sale el botón «Pagar ahora». |
+| **Nueve sedes cerca de ti** | Las 9 sedes con la foto que mandó el cliente, dirección, vehículos que atiende, «Cómo llegar» (Google Maps) y «Agendar aquí». Filtro por moto / carro / pesado y botón para ordenarlas por cercanía con la ubicación del celular. |
+| **Encuentra un CRC cerca de ti** | Mapa con los Centros de Reconocimiento de Conductores (CRC) numerados por cercanía, las sedes y la ubicación de la persona. Lista de los 3 más cercanos; al tocar uno el mapa vuela hasta él. Mapa de OpenStreetMap (modo claro) y Esri gris oscuro (modo oscuro), sin claves de pago. |
+| **Tu revisión en 3 pasos** | Consulta tu placa → elige tu sede → agenda y llega. Al lado, **qué llevar el día de la cita** y enlace al RUNT. |
+| **Preguntas frecuentes** | Editables desde el panel. |
+| **Agenda y llega sin filas** | Formulario de cita: servicio, placa, tipo de vehículo, sede, día, nombre, celular y forma de pago. Queda guardada en el panel con un código; ofrece avisar por WhatsApp y, si hay enlace de pago, pagar. |
+| **Pie** | Logo real de Auto Más, teléfono, WhatsApp, correo, enlaces, redes (Instagram, Facebook, TikTok, YouTube), acceso al panel y créditos de la foto. |
+| **Botón flotante de WhatsApp** | Abajo a la derecha, en toda la página. |
+
+**Además:**
+- **Dos idiomas** (español e inglés) y **dos modos** (claro y oscuro); la página recuerda lo que elija cada persona.
+- **Responsive** revisado en 320, 360, 390, 414, 600, 768, 1024, 1440 y 1920 px, sin nada que se salga por los lados. En celular, servicios, pasos y sedes se deslizan de lado.
+- **Animaciones** livianas (solo movimiento y opacidad): al bajar los elementos suben desde abajo y al subir bajan desde arriba; títulos palabra por palabra; botones con flecha, brillo e imán; barra naranja de progreso arriba. Se pausan fuera de pantalla y respetan la opción del equipo «reducir movimiento». Medido en Chrome: unos 105 cuadros por segundo al bajar la página.
+
+## 2. El panel de administración (`/admin`)
+
+| Pestaña | Qué se puede hacer |
+|---|---|
+| **Solicitudes** | Ver las citas pedidas desde la web y cambiar su estado: nueva, confirmada, atendida, cancelada. Enlace directo al WhatsApp de cada cliente. |
+| **Textos y contacto** | Nombre, frase de la portada, teléfono, WhatsApp, correo, horario y redes (Instagram, Facebook, TikTok, YouTube). |
+| **Servicios y precios** | Cada servicio con su descripción, qué incluye y precios por tipo de vehículo. |
+| **Sedes** | Crear, editar u ocultar sedes; subir la foto (se reduce sola) y poner la ubicación (latitud y longitud de Google Maps). |
+| **CRC cercanos** | Los centros que salen en el mapa: nombre, dirección, teléfono, nota y ubicación. |
+| **Pagos y SOAT** | Activar o apagar cada forma de pago, su texto, sus 3 pasos y su enlace de pago; texto y enlace del SOAT. |
+| **Preguntas frecuentes** | Crear, editar, ordenar u ocultar. |
+| **Mi cuenta** | Cambiar la contraseña. |
+
+## 3. Cómo está hecho
+
+- **Servidor:** Node.js + Express 5 (`src/`). Sesión con cookie firmada, contraseñas con scrypt, límite de intentos de inicio de sesión.
+- **Datos:** en el computador, `datos/db.json` (no se sube a GitHub). En Vercel, cifrados (AES-256-GCM) en Vercel Blob. Los datos del computador y los de internet son independientes.
+- **Página:** HTML, CSS y JavaScript sin framework (`public/`). Letra Archivo. Leaflet para el mapa y GSAP solo para el imán de los botones y la inclinación de tarjetas (en `public/vendor/`).
+- **Pruebas:** `npm test` (15 pruebas: cálculo de la revisión, solicitudes, panel, sedes, fotos, contraseña).
+- **Archivos principales:**
+  - `public/index.html`, `public/css/sitio.css`: la página.
+  - `public/js/sitio.js`: arma cada sección con los datos del panel; carrusel de pagos; mapa; agenda.
+  - `public/js/heroe.js`: carrusel del carro con la vista de radiografía.
+  - `public/js/efectos.js`: tema, menú, botones, apariciones al hacer scroll.
+  - `public/js/idioma.js`: diccionario inglés.
+  - `public/js/rtm.js`: cálculo de la fecha de la tecnomecánica y distancias.
+  - `public/admin.html`, `public/js/admin.js`, `public/css/admin.css`: el panel.
+  - `src/rutas/`: rutas públicas, de sesión y del panel. `src/semilla.js`: datos iniciales.
+
+### Cómo abrirla y publicarla
+
+```
+npm install
+npm start            # http://localhost:7095  (o doble clic en INICIAR.bat)
+npm run semilla      # vuelve a los datos de ejemplo
+npm test             # pruebas
+bash publicar.sh     # publica en Vercel (pide la sesión de Vercel iniciada)
+```
+
+## 4. Imágenes y créditos
+
+- **Fotos de las 9 sedes:** del Excel `CDA.xlsx` que mandó el cliente.
+- **Logo de Auto Más:** tomado de https://cda-automas-tecnomecanica.netlify.app.
+- **Foto del carro:** «2020 Renault Logan Intens (Colombia) side view», de Autosdeprimera, licencia CC BY 3.0, Wikimedia Commons; fondo recortado por CENFIA. El crédito está en el pie de la página.
+- **Logos de pago:** PSE (pse.com.co), Visa y Mastercard (Wikimedia Commons), Addi (co.addi.com), Sistecrédito (su app oficial). Son marcas de sus dueños.
+- **Mapas:** © OpenStreetMap y © Esri (atribución en el mapa).
+
+## 5. Pendiente de confirmar con el cliente
+
+- **Precios** de tecnomecánica y peritaje: son de ejemplo.
+- **CRC**: los que dicen «(ejemplo)» son inventados; hay que poner los reales en el panel.
+- **Teléfono, WhatsApp, correo, horario y redes** en el panel publicado (el teléfono (601) 626 3583 y las redes de @automascda salen de la web de referencia; confirmar).
+- **Sede Puente Aranda · Montevideo:** en el Excel tiene la misma dirección que Alcalá; falta la correcta.
+- **Ubicación exacta** de cada sede (hoy es aproximada).
+- **Enlaces de pago** (pasarela, Addi, Sistecrédito) y enlace del SOAT.
+- **Contraseña del panel:** cambiarla antes de entregarlo.
