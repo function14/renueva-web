@@ -1,70 +1,83 @@
-# CDA Auto Más · página web con panel de administración
+# CDA Auto Más · Página web y panel (CRM)
 
-Página de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes en Bogotá, Cajicá y Cota):
-revisión técnico-mecánica, peritajes, SOAT, certificado de conductores (CRC), pagos en línea y a cuotas
-(Sistecrédito y Addi) y recomendación del centro médico más cercano. Todo lo que se ve se cambia desde un panel con usuario y contraseña.
+Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes en Bogotá, Cajicá y Cota) y su **panel**:
+citas, clientes, cotizaciones, chats de WhatsApp con bot, contenido de la página, usuarios y seguridad. Hecho por CENFIA.
 
-## Dónde está publicada
+- **Página:** https://cda-auto-mas.vercel.app
+- **Panel:** https://cda-auto-mas.vercel.app/admin (accesos en [`docs/ACCESOS.md`](docs/ACCESOS.md))
 
-- Web: https://cda-auto-mas.vercel.app
-- Panel: https://cda-auto-mas.vercel.app/admin
-- Vercel: equipo `cenfia`, proyecto `cda-auto-mas`, conectado al repo con Root Directory `cda/cda-web` (solo se construye si esta carpeta cambia; producción = rama `main`).
-- Datos en Vercel Blob (store `cda-auto-mas-blob`), cifrados con `SESSION_SECRET`. Son independientes de los del computador.
-- Publicar a mano desde esta carpeta: quitar el Root Directory del proyecto, correr `npx vercel deploy --prod --scope cenfia` y volver a ponerlo (con el Root Directory puesto la CLI falla con «Root Directory does not exist»).
+## Documentación
 
-## Cómo abrirla en el computador
-
-Doble clic en `INICIAR.bat`, o en una terminal dentro de esta carpeta:
-
-```
-npm install
-npm start          # http://localhost:7095
-npm run semilla    # vuelve a los datos de ejemplo (borra las solicitudes)
-npm test           # 15 pruebas
-```
-
-Panel: http://localhost:7095/admin — usuario y contraseña en `ACCESOS.md`.
-
-## Diseño
-
-- Portada: el naranja de la marca con «AUTO MÁS» gigante; la «O» es la llanta del logo original (quieta, sin 3D).
-- Botones arriba: **ES / EN** (idioma) y **sol / luna** (modo claro u oscuro). Ambos se recuerdan en el navegador.
-- Animaciones suaves al bajar (GSAP); nada se mueve en bucle salvo la cinta de servicios.
-- En el celular, servicios y sedes se deslizan de lado.
-- Idioma: `public/js/idioma.js` tiene el diccionario inglés. Si en el panel se escribe un texto nuevo, en inglés sale en español hasta agregarlo ahí.
-
-## Qué tiene la página
-
-| Sección | Qué hace |
+| Archivo | Para qué |
 |---|---|
-| Portada | El nombre en grande sobre el naranja de la marca, frase y botones. |
-| ¿Cuándo te toca? | El visitante escribe su placa (sobre una placa amarilla) y la fecha de matrícula: le dice cuándo vence la tecnomecánica, cuánto vale y qué sede le sirve. Si la placa es de moto (ABC12D) cambia solo a «Moto». |
-| Lo que hacemos | Tecnomecánica, peritaje, SOAT y CRC con lo que incluye cada uno. |
-| Precios | La tarifa de la tecnomecánica por tipo de vehículo. |
-| Paga como quieras | Carrusel con pestañas: Pago en línea, Sistecrédito, Addi y en la sede, cada uno con sus pasos y su dibujo. Avanza solo y se puede deslizar. En el panel se activa o apaga cada uno y se editan su texto, pasos y enlace de pago. |
-| Sedes | Las 9 sedes con foto, dirección, tipos de vehículo, «Cómo llegar» (Google Maps) y botón para ordenarlas por cercanía con la ubicación del celular. |
-| Examen médico cerca | Mapa (OpenStreetMap, sin clave) con los centros médicos numerados por cercanía, las sedes y la ubicación de la persona; lista de los 3 más cercanos con «Cómo llegar». |
-| Preguntas frecuentes | Editables. |
-| Agenda sin filas | Formulario de cita: queda en el panel con un código; si eligió pago en línea y hay enlace, sale el botón «Pagar ahora». |
+| [`docs/QUE-SE-HIZO.md`](docs/QUE-SE-HIZO.md) | Todo lo que tiene la página y el panel, cómo funciona la seguridad y el bot, créditos de imágenes y lo pendiente con el cliente. |
+| [`docs/ACCESOS.md`](docs/ACCESOS.md) | Usuario y contraseña de prueba y roles. |
+| Este README | Cómo abrirlo, probarlo, publicarlo y dónde está cada cosa. |
 
-## Panel de administración (`/admin`)
+## Abrirlo en el computador
 
-Solicitudes (cambiar estado: nueva, confirmada, atendida, cancelada) · Textos y contacto · Servicios y precios ·
-Sedes (con subida de foto y ubicación) · Centros médicos · Pagos y SOAT · Preguntas · Cambiar contraseña.
+Necesita [Node.js](https://nodejs.org) 22 o más nuevo.
 
-## Pendiente de confirmar con el cliente
+```
+npm install          # solo la primera vez
+npm start            # página en http://localhost:7095 y panel en http://localhost:7095/admin
+npm run semilla      # vuelve a los datos de ejemplo (borra citas, clientes y cotizaciones locales)
+npm test             # 25 pruebas automáticas
+```
 
-- **Precios** de tecnomecánica y peritaje: son de ejemplo.
-- **Centros médicos (CRC)**: los que dicen «(ejemplo)» son inventados; hay que poner los aliados reales.
-- **Teléfono, WhatsApp, correo y horario**: son de ejemplo.
-- **Sede Puente Aranda · Montevideo**: en el Excel tiene la misma dirección que Alcalá (Carrera 46 # 134-55); falta la correcta.
-- **Coordenadas** de las sedes: aproximadas a partir de la dirección; conviene corregirlas desde el panel con Google Maps.
-- **Enlaces de pago** (Wompi/Bold/Mercado Pago, Addi, Sistecrédito) y enlace de SOAT: vacíos hasta que el cliente los dé.
+En Windows también sirve doble clic en `INICIAR.bat`. Los datos del computador quedan en `datos/` (se crea solo).
 
-## Técnico
+## Publicarlo (Vercel)
 
-- Node + Express 5, HTML/CSS/JS sin framework. Letra Archivo (Google Fonts). GSAP y Leaflet servidos desde `public/vendor`.
-- Datos: `datos/db.json` en el computador (no se sube a GitHub). En Vercel, con `BLOB_READ_WRITE_TOKEN` y
-  `SESSION_SECRET`, se guardan cifrados en Vercel Blob (mismo sistema que barberia-saas).
-- Fotos de las sedes: `public/fotos/`, recortadas del Excel `CDA.xlsx` del cliente. Las que se suban desde el panel quedan en los datos.
-- Cálculo de la revisión: `public/js/rtm.js` (Decreto 019 de 2012, art. 202: carros particulares a los 5 años, motos y servicio público a los 2, luego cada año).
+- Proyecto `cda-auto-mas` del equipo `cenfia`. Variables: `SESSION_SECRET` (cifra los datos) y `BLOB_READ_WRITE_TOKEN` (Vercel Blob, donde viven los datos en internet). Opcional: `PANEL_CLAVE`, la clave maestra para abrir la sección Usuarios.
+- Con la sesión de Vercel iniciada (`npx vercel login`): `bash publicar.sh`.
+- Los datos de internet son independientes de los del computador.
+
+## Dónde está cada cosa
+
+```
+cda-web/
+├── README.md               ← este archivo
+├── docs/                   ← documentación (qué se hizo, accesos)
+├── package.json            ← dependencias y comandos (npm start, npm test…)
+├── vercel.json             ← rutas y cabeceras de seguridad en Vercel
+├── publicar.sh             ← publicar en Vercel
+├── INICIAR.bat             ← abrir en Windows con doble clic
+│
+├── src/                    ← SERVIDOR (Node + Express)
+│   ├── index.js            ← arranque local (puerto 7095)
+│   ├── app.js              ← arma el servidor: cabeceras, CSRF, rutas
+│   ├── db.js               ← datos: archivo local o Vercel Blob cifrado
+│   ├── semilla.js          ← datos de ejemplo (sedes, precios, preguntas…)
+│   ├── auth.js             ← seguridad: sesiones, bloqueos, roles, registro de actividad
+│   ├── negocio.js          ← validaciones comunes
+│   ├── clientes.js         ← fichas de clientes automáticas
+│   ├── bot.js              ← bot de WhatsApp: respuestas, Meta Cloud API, avisos
+│   └── rutas/
+│       ├── publico.js      ← lo que usa la página: contenido y agendar
+│       ├── sesion.js       ← ingresar, salir, desbloquear secciones
+│       ├── admin.js        ← contenido de la página (solo admin)
+│       ├── crm.js          ← citas, clientes, cotizaciones, usuarios, seguridad
+│       └── bot.js          ← webhook de Meta, API del bot propio, chats
+│
+├── public/                 ← NAVEGADOR
+│   ├── index.html          ← la página
+│   ├── admin.html          ← el panel
+│   ├── ingresar.html       ← ingreso al panel
+│   ├── cotizacion.html     ← hoja imprimible de una cotización
+│   ├── css/                ← sitio.css (página) y admin.css (panel)
+│   ├── js/
+│   │   ├── sitio.js        ← arma la página con los datos del panel
+│   │   ├── heroe.js        ← portada: carro con vista de radiografía
+│   │   ├── efectos.js      ← tema claro/oscuro, menú, animaciones
+│   │   ├── idioma.js       ← español / inglés
+│   │   ├── rtm.js          ← cálculo de la fecha de la tecnomecánica
+│   │   ├── admin.js        ← panel: navegación y pestañas de la página web
+│   │   ├── panel-crm.js    ← panel: inicio, citas, clientes, cotizaciones, usuarios, seguridad
+│   │   └── admin-bot.js    ← panel: bot de WhatsApp y chats
+│   ├── img/                ← logo, foto del carro, logos de pago
+│   ├── fotos/              ← fotos de las 9 sedes
+│   └── vendor/             ← GSAP y Leaflet (sin depender de otros servidores)
+│
+└── pruebas/                ← pruebas automáticas (npm test)
+```

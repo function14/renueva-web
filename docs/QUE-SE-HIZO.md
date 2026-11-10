@@ -1,10 +1,10 @@
 # CDA Auto Más: qué se hizo
 
 Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes en Bogotá, Cajicá y Cota), con
-**panel de administración** para cambiar el contenido sin tocar código. Hecha por CENFIA entre el 1 y el 3 de noviembre de 2026.
+**panel de administración** para cambiar el contenido sin tocar código. Hecha por CENFIA entre el 1 y el 10 de noviembre de 2026.
 
 - **Web publicada:** https://cda-auto-mas.vercel.app
-- **Panel:** https://cda-auto-mas.vercel.app/admin (usuario y contraseña en `ACCESOS.md`; cámbiala en «Mi cuenta»)
+- **Panel:** https://cda-auto-mas.vercel.app/admin (usuario y contraseña en `docs/ACCESOS.md`; cámbiala en «Mi cuenta»)
 - **Código:** repositorio privado `trabajos-de-cenfia`, carpeta `cda/cda-web`, rama `cambio/cda-web`
 
 ---
@@ -30,7 +30,7 @@ Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes e
 
 **Además:**
 - **Dos idiomas** (español e inglés) y **dos modos** (claro y oscuro); la página recuerda lo que elija cada persona.
-- **Responsive** revisado en 320, 360, 390, 414, 600, 768, 1024, 1440 y 1920 px, sin nada que se salga por los lados. En celular, servicios, pasos y sedes se deslizan de lado.
+- **Responsive** revisado en 320, 360, 390, 414, 600, 768, 1024, 1440 y 1920 px, sin nada que se salga por los lados. En celular, servicios y sedes van en listas compactas («Qué incluye» desplegable y «Ver las 9 sedes») y los pasos se deslizan de lado.
 - **Animaciones** livianas (solo movimiento y opacidad): al bajar los elementos suben desde abajo y al subir bajan desde arriba; títulos palabra por palabra; botones con flecha, brillo e imán; barra naranja de progreso arriba. Se pausan fuera de pantalla y respetan la opción del equipo «reducir movimiento». Medido en Chrome: unos 105 cuadros por segundo al bajar la página.
 
 ## 2. El panel (`/admin`)
