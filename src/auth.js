@@ -1,9 +1,23 @@
+// Seguridad del panel (igual que el panel de CENFIA):
+// - Sesiones guardadas en el servidor: la cookie solo lleva un código al azar; en los datos se guarda su huella
+//   (SHA-256), así que se pueden cerrar en cualquier momento y una copia de los datos no sirve para entrar.
+// - La sesión vence tras 8 horas sin actividad y al cerrar el navegador (cookie sin fecha). Al cerrar la
+//   pestaña, la página avisa y la sesión muere en 20 segundos (si solo se recargó, revive al usarse).
+// - 5 contraseñas equivocadas desde la misma IP o para la misma cuenta → bloqueo de 5 minutos.
+// - Roles: «admin» (todo) y «asesor» (citas, clientes, cotizaciones y chats; no toca la página ni la configuración).
+// - Las secciones delicadas (usuarios, bot) piden otra vez la clave y quedan abiertas 10 minutos.
+// - Cada acción importante queda en el registro de actividad.
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { db } from './db.js';
+import { db, guardar, nuevoId } from './db.js';
 
-const DURACION_SESION_MS = 12 * 60 * 60 * 1000;
+export const ROLES = ['admin', 'asesor'];
+const INACTIVIDAD_MS = 8 * 60 * 60 * 1000;
+const CIERRE_PESTANA_MS = 20 * 1000;
+const MAX_FALLOS = 5;
+const BLOQUEO_MS = 5 * 60 * 1000;
+export const DESBLOQUEO_MS = 10 * 60 * 1000;
+const MAX_ACTIVIDAD = 1000;
+const COOKIE = 'cda_sesion';
 
 export function hashClave(clave) {
   const sal = crypto.randomBytes(16).toString('hex');
@@ -18,19 +32,14 @@ export function verificarClave(clave, guardada) {
   return esperado.length === calculado.length && crypto.timingSafeEqual(calculado, esperado);
 }
 
-let secretoCache;
-function secreto() {
-  if (secretoCache) return secretoCache;
-  if (process.env.SESSION_SECRET) return (secretoCache = process.env.SESSION_SECRET);
-  const archivo = path.resolve('datos/.secreto');
-  if (!fs.existsSync(archivo)) {
-    fs.mkdirSync(path.dirname(archivo), { recursive: true });
-    fs.writeFileSync(archivo, crypto.randomBytes(32).toString('hex'));
-  }
-  return (secretoCache = fs.readFileSync(archivo, 'utf8').trim());
-}
-
-const firmar = (texto) => crypto.createHmac('sha256', secreto()).update(texto).digest('base64url');
+const huella = (token) => crypto.createHash('sha256').update(token).digest('hex');
+export const ipDe = (req) => String(req.ip || '').replace(/^::ffff:/, '');
+const dispositivo = (req) => {
+  const a = req.get('user-agent') || '';
+  const tipo = /Mobi|Android|iPhone/i.test(a) ? 'Celular' : 'Computador';
+  const nav = /Edg\//.test(a) ? 'Edge' : /Chrome\//.test(a) ? 'Chrome' : /Firefox\//.test(a) ? 'Firefox' : /Safari\//.test(a) ? 'Safari' : 'Navegador';
+  return `${tipo} · ${nav}`;
+};
 
 function leerCookie(req, nombre) {
   for (const parte of (req.headers.cookie || '').split(';')) {
@@ -40,53 +49,125 @@ function leerCookie(req, nombre) {
   return null;
 }
 
-export function abrirSesion(res, usuario) {
-  const cuerpo = Buffer.from(JSON.stringify({ uid: usuario.id, exp: Date.now() + DURACION_SESION_MS })).toString('base64url');
-  res.cookie('sesion', `${cuerpo}.${firmar(cuerpo)}`, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: DURACION_SESION_MS,
-    path: '/',
+// ---------- Registro de actividad ----------
+export function registrar(req, accion, detalle = '') {
+  const d = db();
+  d.actividad.unshift({
+    id: nuevoId(), fecha: new Date().toISOString(), accion, detalle: String(detalle).slice(0, 300),
+    usuario: req?.usuario?.nombre || req?.usuarioIntento || '—', ip: req ? ipDe(req) : '',
   });
+  if (d.actividad.length > MAX_ACTIVIDAD) d.actividad.length = MAX_ACTIVIDAD;
 }
 
-export function cerrarSesion(res) {
-  res.clearCookie('sesion', { path: '/' });
+// ---------- Bloqueo por intentos fallidos (se guarda en los datos: sirve aunque haya varios servidores) ----------
+function registroIntentos(clave) {
+  const d = db();
+  const ahora = Date.now();
+  d.bloqueos = d.bloqueos.filter((b) => b.hasta > ahora || b.ultimo > ahora - BLOQUEO_MS * 3);
+  return d.bloqueos.find((b) => b.clave === clave);
 }
 
-// Adjunta req.usuario si la cookie es válida; no bloquea.
+export function minutosBloqueo(claves) {
+  const ahora = Date.now();
+  let hasta = 0;
+  for (const c of claves) { const r = registroIntentos(c); if (r?.hasta > ahora) hasta = Math.max(hasta, r.hasta); }
+  return hasta ? Math.ceil((hasta - ahora) / 60000) : 0;
+}
+
+export function anotarFallo(claves) {
+  const ahora = Date.now();
+  let bloqueado = false;
+  for (const c of claves) {
+    let r = registroIntentos(c);
+    if (!r) { r = { clave: c, fallos: 0, hasta: 0, ultimo: ahora }; db().bloqueos.push(r); }
+    if (r.hasta && r.hasta <= ahora) { r.fallos = 0; r.hasta = 0; } // ya pasó un bloqueo: se cuenta de nuevo
+    r.fallos += 1;
+    r.ultimo = ahora;
+    if (r.fallos >= MAX_FALLOS) { r.hasta = ahora + BLOQUEO_MS; bloqueado = true; }
+  }
+  return bloqueado;
+}
+
+export function limpiarFallos(claves) {
+  const d = db();
+  d.bloqueos = d.bloqueos.filter((b) => !claves.includes(b.clave));
+}
+
+// ---------- Sesiones ----------
+export function abrirSesion(req, res, usuario) {
+  const d = db();
+  const token = crypto.randomBytes(32).toString('hex');
+  const ahora = Date.now();
+  d.sesiones = d.sesiones.filter((s) => s.expira > ahora);
+  d.sesiones.push({ id: nuevoId(), huella: huella(token), uid: usuario.id, creada: new Date(ahora).toISOString(), expira: ahora + INACTIVIDAD_MS, ip: ipDe(req), dispositivo: dispositivo(req), desbloqueoHasta: 0 });
+  usuario.ultimoAcceso = new Date(ahora).toISOString();
+  // Sin maxAge: el navegador borra la cookie al cerrarse.
+  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL), path: '/' });
+}
+
+function sesionDe(req) {
+  const token = leerCookie(req, COOKIE);
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const h = huella(token);
+  return db().sesiones.find((s) => s.huella === h) || null;
+}
+
+export function cerrarSesion(req, res) {
+  const s = sesionDe(req);
+  if (s) db().sesiones = db().sesiones.filter((x) => x !== s);
+  res.clearCookie(COOKIE, { path: '/' });
+}
+
+// La pestaña se está cerrando (o recargando): la sesión vence en 20 s si no vuelve a usarse.
+export function cierrePestana(req) {
+  const s = sesionDe(req);
+  if (s) s.expira = Math.min(s.expira, Date.now() + CIERRE_PESTANA_MS);
+}
+
+// Adjunta req.usuario y req.sesion si la sesión es válida; no bloquea.
 export function leerSesion(req, _res, next) {
-  const valor = leerCookie(req, 'sesion');
-  if (valor) {
-    const [cuerpo, firma] = valor.split('.');
-    const esperada = cuerpo && firmar(cuerpo);
-    if (firma && esperada.length === firma.length && crypto.timingSafeEqual(Buffer.from(firma), Buffer.from(esperada))) {
-      try {
-        const { uid, exp } = JSON.parse(Buffer.from(cuerpo, 'base64url').toString());
-        const usuario = exp > Date.now() && db().usuarios.find((u) => u.id === uid && u.activo);
-        if (usuario) req.usuario = usuario;
-      } catch { /* cookie corrupta: se ignora */ }
+  const s = sesionDe(req);
+  const ahora = Date.now();
+  if (s) {
+    const usuario = s.expira > ahora && db().usuarios.find((u) => u.id === s.uid && u.activo);
+    if (usuario) {
+      req.usuario = usuario;
+      req.sesion = s;
+      // Renueva el vencimiento con el uso (se guarda como mucho cada 5 minutos para no escribir en cada clic).
+      if (s.expira - ahora < INACTIVIDAD_MS - 5 * 60 * 1000) { s.expira = ahora + INACTIVIDAD_MS; req.renovar = true; }
+    } else {
+      db().sesiones = db().sesiones.filter((x) => x !== s);
+      req.renovar = true;
     }
   }
   next();
 }
 
 export const requiere = (...roles) => (req, res, next) => {
-  if (!req.usuario) return res.status(401).json({ error: 'Inicia sesión para continuar.' });
-  if (roles.length && !roles.includes(req.usuario.rol)) return res.status(403).json({ error: 'No tienes permiso para esta sección.' });
+  if (!req.usuario) return res.status(401).json({ error: 'Tu sesión venció. Vuelve a ingresar.' });
+  if (roles.length && !roles.includes(req.usuario.rol)) return res.status(403).json({ error: 'Tu usuario no tiene permiso para esta sección.' });
   next();
 };
 
-// Límite simple de intentos de inicio de sesión por IP.
-const intentos = new Map();
-export function limiteLogin(req, res, next) {
-  const ahora = Date.now();
-  const reg = intentos.get(req.ip) || { n: 0, desde: ahora };
-  if (ahora - reg.desde > 15 * 60 * 1000) Object.assign(reg, { n: 0, desde: ahora });
-  if (reg.n >= 10) return res.status(429).json({ error: 'Demasiados intentos. Espera unos minutos.' });
-  reg.n += 1;
-  intentos.set(req.ip, reg);
-  next();
+// Secciones delicadas: hay que volver a escribir la clave (la propia, o la clave maestra PANEL_CLAVE si está definida).
+export const requiereDesbloqueo = (req, res, next) => {
+  if (req.sesion?.desbloqueoHasta > Date.now()) return next();
+  res.status(423).json({ error: 'Escribe tu contraseña para abrir esta sección.', bloqueado: true });
+};
+
+export function claveMaestraCorrecta(req, clave) {
+  const maestra = process.env.PANEL_CLAVE;
+  if (maestra) {
+    const a = Buffer.from(String(clave)); const b = Buffer.from(maestra);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  return verificarClave(clave, req.usuario.clave);
 }
-export const limpiarIntentos = (ip) => intentos.delete(ip);
+
+export const sesionesDe = (uid) => db().sesiones.filter((s) => s.uid === uid && s.expira > Date.now());
+
+export function cerrarSesionesDe(uid, salvo = null) {
+  db().sesiones = db().sesiones.filter((s) => s.uid !== uid || s === salvo);
+}
+
+export { guardar };

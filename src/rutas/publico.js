@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { db, guardar, nuevoId, codigoSolicitud } from '../db.js';
 import { CATEGORIAS, PAGOS, exigir, limpiarPlaca, placaValida, texto } from '../negocio.js';
 import { avisarNuevaSolicitud } from '../bot.js';
+import { asegurarCliente } from '../clientes.js';
 
 export const publico = Router();
 
@@ -49,6 +50,7 @@ export function crearSolicitud(b = {}, origen = 'web') {
     servicio: servicio.id, sedeId: sede.id, fecha, pago, estado: 'nueva', nota: '', origen,
   };
   d.solicitudes.push(solicitud);
+  asegurarCliente({ nombre, telefono, placa: solicitud.placa, origen });
   guardar();
   return solicitud;
 }

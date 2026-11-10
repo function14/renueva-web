@@ -1,9 +1,8 @@
 // Panel del administrador: todo lo que se ve en la página pública se edita aquí.
 import { Router } from 'express';
 import { db, guardar, nuevoId } from '../db.js';
-import { hashClave, requiere, verificarClave } from '../auth.js';
+import { hashClave, requiere, verificarClave, registrar, cerrarSesionesDe } from '../auth.js';
 import { CATEGORIAS, ESTADOS, PAGOS, ErrorNegocio, exigir, numero, texto } from '../negocio.js';
-import { avisarCambioEstado } from '../bot.js';
 
 export const admin = Router();
 admin.use(requiere('admin'));
@@ -67,6 +66,7 @@ admin.put('/config', (req, res) => {
   if (b.soat) c.soat = { texto: texto(b.soat.texto, 300), enlace: enlace(b.soat.enlace) };
   exigir(c.nombre, 'El nombre del negocio no puede quedar vacío.');
   guardar();
+  registrar(req, 'Editó textos, contacto o pagos de la página');
   const { bot, ...sinBot } = c;
   res.json(sinBot);
 });
@@ -87,26 +87,9 @@ admin.post('/:coleccion', (req, res) => {
   const registro = { id: nuevoId(), ...LIMPIAR[nombre](req.body || {}) };
   exigir(registro[OBLIGATORIO[nombre]], 'Completa el nombre antes de guardar.');
   db()[nombre].push(registro);
+  registrar(req, `Creó en ${nombre}`, registro[OBLIGATORIO[nombre]]);
   guardar();
   res.status(201).json(registro);
-});
-
-admin.put('/solicitudes/:id', async (req, res) => {
-  const s = db().solicitudes.find((x) => x.id === req.params.id);
-  exigir(s, 'Esa solicitud ya no existe.');
-  const antes = s.estado;
-  if (ESTADOS.includes(req.body?.estado)) s.estado = req.body.estado;
-  if ('nota' in (req.body || {})) s.nota = texto(req.body.nota, 300);
-  if (s.estado !== antes) await avisarCambioEstado(s);
-  guardar();
-  res.json(s);
-});
-
-admin.delete('/solicitudes/:id', (req, res) => {
-  const d = db();
-  d.solicitudes = d.solicitudes.filter((x) => x.id !== req.params.id);
-  guardar();
-  res.json({ ok: true });
 });
 
 admin.put('/:coleccion/:id', (req, res) => {
@@ -116,6 +99,7 @@ admin.put('/:coleccion/:id', (req, res) => {
   const nuevo = LIMPIAR[nombre](req.body || {});
   exigir(nuevo[OBLIGATORIO[nombre]], 'El nombre no puede quedar vacío.');
   Object.assign(registro, nuevo);
+  registrar(req, `Editó en ${nombre}`, registro[OBLIGATORIO[nombre]]);
   guardar();
   res.json(registro);
 });
@@ -123,6 +107,8 @@ admin.put('/:coleccion/:id', (req, res) => {
 admin.delete('/:coleccion/:id', (req, res) => {
   const nombre = coleccion(req);
   const d = db();
+  const borrado = d[nombre].find((x) => x.id === req.params.id);
+  if (borrado) registrar(req, `Borró en ${nombre}`, borrado[OBLIGATORIO[nombre]]);
   d[nombre] = d[nombre].filter((x) => x.id !== req.params.id);
   guardar();
   res.json({ ok: true });
@@ -133,6 +119,9 @@ admin.put('/clave', (req, res) => {
   exigir(verificarClave(actual || '', req.usuario.clave), 'La contraseña actual no es correcta.');
   exigir(String(nueva || '').length >= 8, 'La nueva contraseña debe tener al menos 8 caracteres.');
   req.usuario.clave = hashClave(String(nueva));
+  // Las demás sesiones abiertas con la contraseña vieja se cierran.
+  cerrarSesionesDe(req.usuario.id, req.sesion);
+  registrar(req, 'Cambió su contraseña');
   guardar();
   res.json({ ok: true });
 });

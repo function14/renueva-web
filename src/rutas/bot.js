@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { db, guardar } from '../db.js';
-import { requiere } from '../auth.js';
+import { requiere, registrar } from '../auth.js';
 import { exigir, texto } from '../negocio.js';
 import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu } from '../bot.js';
 import { crearSolicitud } from './publico.js';
@@ -64,19 +64,22 @@ botApi.post('/solicitudes', (req, res) => {
 
 // ---------- Pestaña «Bot de WhatsApp» del panel ----------
 export const adminBot = Router();
-adminBot.use(requiere('admin'));
+adminBot.use(requiere('admin', 'asesor'));
+const soloAdmin = requiere('admin');
 
 const resumenConversacion = (c) => ({
   id: c.id, telefono: c.telefono, nombre: c.nombre, estado: c.estado, actualizada: c.actualizada, noLeidos: c.noLeidos || 0,
   ultimo: c.mensajes.at(-1)?.texto?.slice(0, 120) || '',
 });
 
-adminBot.get('/', (req, res) => {
+adminBot.get('/conversaciones', (_req, res) => res.json(db().conversaciones.map(resumenConversacion)));
+
+adminBot.get('/', soloAdmin, (req, res) => {
   res.json({ config: configParaPanel(req), conversaciones: db().conversaciones.map(resumenConversacion), menu: menu() });
 });
 
 const bool = (v) => v === true || v === 'true' || v === 'on';
-adminBot.put('/', (req, res) => {
+adminBot.put('/', soloAdmin, (req, res) => {
   const b = configBot();
   const c = req.body || {};
   if ('activo' in c) b.activo = bool(c.activo);
@@ -103,12 +106,13 @@ adminBot.put('/', (req, res) => {
   if (b.activo && b.modo === 'cloud') exigir(b.cloud.telefonoId && b.cloud.token, 'Para activar el bot oficial falta el ID del número y el token de Meta.');
   if (b.activo && b.modo === 'externo') exigir(b.externo.url, 'Para activar tu propio bot falta su dirección (URL).');
   b.ultimoError = null;
+  registrar(req, 'Cambió la configuración del bot', `${b.activo ? 'encendido' : 'apagado'} · ${b.modo}`);
   guardar();
   res.json(configParaPanel(req));
 });
 
 // Mensaje de prueba: al número de avisos (oficial) o un evento de prueba al bot propio.
-adminBot.post('/prueba', async (req, res) => {
+adminBot.post('/prueba', soloAdmin, async (req, res) => {
   const b = configBot();
   if (b.modo === 'cloud') {
     exigir(b.cloud.numeroAviso, 'Escribe primero el número que recibe los avisos.');
@@ -139,7 +143,8 @@ adminBot.post('/conversaciones/:id/responder', async (req, res) => {
   const t = texto(req.body?.texto, 2000);
   exigir(t, 'Escribe el mensaje.');
   await enviarWhatsApp(c.telefono, t);
-  anotar(c, 'asesor', t);
+  anotar(c, 'asesor', `${t}`);
+  c.mensajes.at(-1).por = req.usuario.nombre;
   c.estado = 'asesor';
   guardar();
   res.json({ ok: true });

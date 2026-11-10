@@ -9,6 +9,7 @@
 import crypto from 'node:crypto';
 import { db, guardar, nuevoId } from './db.js';
 import { proximaRevision, pareceMoto, fechaLarga } from '../public/js/rtm.js';
+import { asegurarCliente } from './clientes.js';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const MAX_CONVERSACIONES = 200;
@@ -151,6 +152,7 @@ function conversacionDe(telefono, nombre) {
     if (d.conversaciones.length > MAX_CONVERSACIONES) d.conversaciones.length = MAX_CONVERSACIONES;
   }
   if (nombre) c.nombre = nombre;
+  asegurarCliente({ nombre, telefono, origen: 'whatsapp' });
   return c;
 }
 

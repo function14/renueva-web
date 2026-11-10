@@ -1,17 +1,19 @@
-// Panel de administración: cada pestaña edita una parte de la página pública.
+// Panel: «Negocio» (inicio, citas, clientes, cotizaciones, chats) para administradores y asesores;
+// «Página web» y «Configuración» solo para administradores.
 import { iniciarBot } from './admin-bot.js';
+import { vistaInicio, vistaCitas, vistaClientes, vistaCotizaciones, vistaUsuarios, vistaSeguridad } from './panel-crm.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pesos = (n) => '$' + Math.round(n).toLocaleString('es-CO');
 const CATS = { moto: 'Moto', liviano: 'Carro', pesado: 'Pesado' };
-const ESTADOS = { nueva: 'Nueva', confirmada: 'Confirmada', atendida: 'Atendida', cancelada: 'Cancelada' };
 const PAGOS = { enLinea: 'Pago en línea', sistecredito: 'Sistecrédito', addi: 'Addi', enSede: 'En la sede' };
 
-let datos;
-let pestana = 'solicitudes';
-let filtroEstado = 'nueva';
+let datos;          // contenido de la página (solo administradores)
+let base;           // usuario conectado y nombres de servicios y sedes
+let pestana = 'inicio';
+let extra = null;   // detalle abierto dentro de una pestaña (un cliente, una cotización…)
 const contenido = $('#contenido');
 
 async function api(ruta, opciones = {}) {
@@ -20,9 +22,9 @@ async function api(ruta, opciones = {}) {
     headers: { 'Content-Type': 'application/json' },
     body: opciones.body ? JSON.stringify(opciones.body) : undefined,
   });
-  if (r.status === 401) { location.replace('/ingresar'); throw new Error('Sesión cerrada.'); }
+  if (r.status === 401) { location.replace('/ingresar?vencida=1'); throw new Error('Tu sesión venció.'); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'No se pudo guardar.');
+  if (!r.ok) throw Object.assign(new Error(j.error || 'No se pudo guardar.'), { bloqueado: r.status === 423 });
   return j;
 }
 
@@ -52,22 +54,40 @@ async function guardarCon(form, accion, mensaje = 'Cambios guardados. Ya se ven 
 }
 
 async function recargar() {
-  datos = await api('/admin/todo');
-  const nuevas = datos.solicitudes.filter((s) => s.estado === 'nueva').length;
-  $('#cuenta-nuevas').textContent = nuevas;
-  $('#cuenta-nuevas').hidden = !nuevas;
+  base = await api('/crm/base');
+  if (base.yo.rol === 'admin') datos = await api('/admin/todo');
+  document.body.dataset.rol = base.yo.rol;
+  $('#yo').innerHTML = `<strong>${esc(base.yo.nombre)}</strong>${base.yo.rol === 'admin' ? 'Administrador' : 'Asesor'}`;
+  await contadores();
   pintar();
 }
 
-for (const b of $$('[data-tab]')) {
-  b.addEventListener('click', () => {
-    pestana = b.dataset.tab;
-    for (const o of $$('[data-tab]')) { if (o === b) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current'); }
-    pintar();
-    contenido.focus();
-    scrollTo(0, 0);
-  });
+// Burbujas del menú: citas nuevas y mensajes sin leer.
+async function contadores() {
+  try {
+    const r = await api('/crm/resumen');
+    const poner = (id, n) => { $(id).textContent = n; $(id).hidden = !n; };
+    poner('#cuenta-nuevas', r.citasNuevas);
+    poner('#cuenta-chats', r.chatsSinLeer);
+  } catch { /* se intenta de nuevo en el próximo ciclo */ }
 }
+setInterval(() => { if (!document.hidden) contadores(); }, 30000);
+
+// Cambia de pestaña (o abre un detalle dentro de ella).
+function ir(tab, detalle = null) {
+  if (pestana === 'usuarios' && tab !== 'usuarios') api('/sesion/bloquear', { method: 'POST' }).catch(() => {});
+  pestana = tab;
+  extra = detalle;
+  for (const o of $$('[data-tab]')) { if (o.dataset.tab === tab) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current'); }
+  pintar();
+  contenido.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+
+// Al cerrar o recargar la pestaña, la sesión queda a 20 segundos de vencer (si se recargó, revive al instante).
+addEventListener('pagehide', () => navigator.sendBeacon?.('/api/sesion/pestana-cerrada'));
+
+for (const b of $$('[data-tab]')) b.addEventListener('click', () => ir(b.dataset.tab));
 
 $('#btn-salir').addEventListener('click', async () => {
   await fetch('/api/sesion/salir', { method: 'POST' });
@@ -75,7 +95,19 @@ $('#btn-salir').addEventListener('click', async () => {
 });
 
 function pintar() {
-  const vistas = { solicitudes, textos, servicios, sedes, centros, pagos, preguntas, cuenta, bot: () => '<p class="cargando">Cargando el bot…</p>' };
+  contenido.dataset.vista = pestana;
+  // Vistas que piden sus propios datos al servidor
+  const ASINCRONAS = { inicio: vistaInicio, citas: vistaCitas, clientes: vistaClientes, cotizaciones: vistaCotizaciones, usuarios: vistaUsuarios, seguridad: vistaSeguridad };
+  if (ASINCRONAS[pestana] || pestana === 'chats' || pestana === 'bot') {
+    contenido.innerHTML = '<p class="cargando">Cargando…</p>';
+    const ctx = { contenido, api, avisar, esc, base, ir, extra, alCambiar: contadores };
+    const vista = pestana === 'chats' ? () => iniciarBot(contenido, { api, avisar, esc }, { soloChats: true, botCloud: base.botCloud, abrir: extra?.abrir, alLeer: contadores, irA: ir })
+      : pestana === 'bot' ? () => iniciarBot(contenido, { api, avisar, esc }, { irA: ir })
+      : () => ASINCRONAS[pestana](ctx);
+    vista().catch((err) => { contenido.innerHTML = `<p class="vacio">${esc(err.message)}</p>`; });
+    return;
+  }
+  const vistas = { textos, servicios, sedes, centros, pagos, preguntas, cuenta };
   // Los <details> abiertos se conservan al volver a pintar después de guardar.
   const abiertos = $$('details[open]', contenido).map((d) => d.dataset.id);
   contenido.innerHTML = vistas[pestana]();
@@ -86,35 +118,6 @@ function pintar() {
 const cabeza = (titulo, texto, extra = '') => `<div class="cabeza"><div><h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div>${extra}</div>`;
 const v = (x) => esc(x ?? '');
 const checked = (b) => (b ? ' checked' : '');
-const nombreSede = (id) => datos.sedes.find((s) => s.id === id)?.nombre || '—';
-const nombreServicio = (id) => datos.servicios.find((s) => s.id === id)?.corto || id;
-const fecha = (iso) => new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-
-// ---------- Solicitudes ----------
-function solicitudes() {
-  const todas = [...datos.solicitudes].sort((a, b) => b.creada.localeCompare(a.creada));
-  const cuenta = (e) => todas.filter((s) => s.estado === e).length;
-  const lista = filtroEstado ? todas.filter((s) => s.estado === filtroEstado) : todas;
-  return `${cabeza('Solicitudes de cita', 'Lo que la gente pide desde la página. Llama o escribe por WhatsApp para confirmar y cambia el estado.')}
-    <div class="resumen">${Object.entries(ESTADOS).map(([k, n]) => `<div><strong>${cuenta(k)}</strong><span>${n}s</span></div>`).join('')}</div>
-    <div class="filtros" role="group" aria-label="Filtrar por estado">
-      ${[['', 'Todas'], ...Object.entries(ESTADOS)].map(([k, n]) => `<button type="button" data-estado="${k}" aria-pressed="${filtroEstado === k}">${n}</button>`).join('')}
-    </div>
-    ${lista.length ? `<div class="tabla-envoltura"><table>
-      <thead><tr><th>Recibida</th><th>Cliente</th><th>Vehículo</th><th>Servicio y sede</th><th>Pago</th><th>Estado</th><th></th></tr></thead>
-      <tbody>${lista.map((s) => `<tr>
-        <td>${fecha(s.creada)}<small>Código ${esc(s.codigo)}</small></td>
-        <td><strong>${esc(s.nombre)}</strong><small><a href="https://wa.me/${esc(s.telefono.replace(/\D/g, '').replace(/^(?!57)(\d{10})$/, '57$1'))}" target="_blank" rel="noopener">${esc(s.telefono)}</a></small></td>
-        <td>${s.placa ? `<span class="placa-mini">${esc(s.placa)}</span>` : '—'}<small>${CATS[s.categoria] || ''}</small></td>
-        <td>${esc(nombreServicio(s.servicio))}<small>${esc(nombreSede(s.sedeId))}${s.fecha ? ` · ${esc(s.fecha)}` : ''}</small></td>
-        <td>${PAGOS[s.pago] || s.pago}</td>
-        <td><select class="estado-sel${s.estado === 'nueva' ? ' estado-nueva' : ''}" data-sol="${s.id}" aria-label="Estado de ${esc(s.nombre)}">
-          ${Object.entries(ESTADOS).map(([k, n]) => `<option value="${k}"${s.estado === k ? ' selected' : ''}>${n}</option>`).join('')}
-        </select></td>
-        <td><button type="button" class="boton boton-peligro" data-borrar-sol="${s.id}">Borrar</button></td>
-      </tr>`).join('')}</tbody></table></div>`
-      : `<p class="vacio">${datos.solicitudes.length ? 'No hay solicitudes en este estado.' : 'Todavía no han llegado solicitudes. Aparecen aquí apenas alguien agenda desde la página.'}</p>`}`;
-}
 
 // ---------- Textos y contacto ----------
 function textos() {
@@ -381,22 +384,6 @@ async function subirFoto(input) {
 }
 
 const conectar = {
-  solicitudes() {
-    for (const b of $$('[data-estado]', contenido)) b.addEventListener('click', () => { filtroEstado = b.dataset.estado; pintar(); });
-    for (const s of $$('[data-sol]', contenido)) {
-      s.addEventListener('change', async () => {
-        try { await api(`/admin/solicitudes/${s.dataset.sol}`, { method: 'PUT', body: { estado: s.value } }); avisar('Estado actualizado.'); await recargar(); }
-        catch (err) { avisar(err.message, true); }
-      });
-    }
-    for (const b of $$('[data-borrar-sol]', contenido)) {
-      b.addEventListener('click', async () => {
-        if (!confirm('¿Borrar esta solicitud?')) return;
-        try { await api(`/admin/solicitudes/${b.dataset.borrarSol}`, { method: 'DELETE' }); avisar('Solicitud borrada.'); await recargar(); }
-        catch (err) { avisar(err.message, true); }
-      });
-    }
-  },
   textos() {
     const form = $('#f-textos');
     form.addEventListener('submit', (e) => { e.preventDefault(); guardarCon(form, () => api('/admin/config', { method: 'PUT', body: Object.fromEntries(new FormData(form)) })); });
@@ -411,7 +398,6 @@ const conectar = {
       guardarCon(form, () => api('/admin/config', { method: 'PUT', body: cuerpo }));
     });
   },
-  bot() { iniciarBot(contenido, { api, avisar, esc }).catch((err) => { contenido.innerHTML = `<p class="vacio">${esc(err.message)}</p>`; }); },
   servicios: conectarColecciones,
   sedes: conectarColecciones,
   centros: conectarColecciones,

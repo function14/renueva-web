@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cotización · CDA Auto Más</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+  <style>
+    :root { --naranja: #e8501c; --tinta: #151515; --suave: #5a5650; --linea: #e6e1dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Archivo', system-ui, sans-serif; color: var(--tinta); background: #eceae7; font-size: 15px; line-height: 1.5; }
+    .barra { display: flex; justify-content: center; gap: 10px; padding: 16px; }
+    .barra button, .barra a { border: 0; background: var(--tinta); color: #fff; padding: 12px 20px; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .barra a { background: #fff; color: var(--tinta); }
+    .hoja { width: min(820px, 100% - 24px); margin: 0 auto 40px; background: #fff; padding: 48px 52px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12); }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 24px; border-bottom: 4px solid var(--naranja); }
+    header img { width: 190px; height: auto; }
+    .num { text-align: right; }
+    .num h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+    .num p { margin: 2px 0; color: var(--suave); }
+    .partes { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 28px 0; }
+    .partes h2 { margin: 0 0 6px; font-size: 13px; color: var(--suave); text-transform: none; }
+    .partes p { margin: 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th { text-align: left; font-size: 13px; color: var(--suave); padding: 10px 8px; border-bottom: 2px solid var(--tinta); }
+    td { padding: 12px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+    .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .totales { margin: 20px 0 0 auto; width: min(320px, 100%); display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; }
+    .totales .final { font-size: 22px; font-weight: 800; padding-top: 8px; border-top: 2px solid var(--tinta); }
+    .notas { margin-top: 32px; padding: 16px 18px; background: #f6f5f3; white-space: pre-line; }
+    footer { margin-top: 40px; font-size: 13px; color: var(--suave); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .estado { display: inline-block; margin-top: 6px; padding: 2px 10px; background: #f0eeeb; font-size: 13px; font-weight: 700; }
+    .error { text-align: center; padding: 60px 20px; }
+    @media (max-width: 600px) { .hoja { padding: 24px 18px; } .partes { grid-template-columns: 1fr; } header { flex-direction: column; } .num { text-align: left; } }
+    @media print {
+      body { background: #fff; }
+      .barra { display: none; }
+      .hoja { width: auto; margin: 0; padding: 0; box-shadow: none; }
+      @page { margin: 16mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra"><button type="button" id="imprimir">Imprimir o guardar como PDF</button><a href="/admin">Volver al panel</a></div>
+  <main class="hoja" id="hoja"><p class="error">Cargando…</p></main>
+  <script type="module">
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const pesos = (n) => '$' + Math.round(n || 0).toLocaleString('es-CO');
+    const dia = (f) => (f ? new Date(`${f.slice(0, 10)}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+    const ESTADOS = { borrador: 'Borrador', enviada: 'Enviada', aceptada: 'Aceptada', rechazada: 'Rechazada' };
+    document.getElementById('imprimir').onclick = () => print();
+    const id = new URLSearchParams(location.search).get('id') || '';
+    const hoja = document.getElementById('hoja');
+    try {
+      const r = await fetch(`/api/crm/cotizaciones/${encodeURIComponent(id)}`);
+      if (r.status === 401) { location.replace('/ingresar?vencida=1'); throw new Error('Inicia sesión para ver la cotización.'); }
+      const q = await r.json();
+      if (!r.ok) throw new Error(q.error || 'No se encontró la cotización.');
+      const c = q.cliente || {};
+      const n = q.negocio;
+      document.title = `${q.numero} · ${n.nombre}`;
+      hoja.innerHTML = `
+        <header>
+          <img src="/img/logo-automas.png" alt="${esc(n.nombre)}" width="423" height="139">
+          <div class="num"><h1>Cotización ${esc(q.numero)}</h1><p>Fecha: ${dia(q.creada)}</p>${q.validaHasta ? `<p>Válida hasta: ${dia(q.validaHasta)}</p>` : ''}<span class="estado">${ESTADOS[q.estado] || q.estado}</span></div>
+        </header>
+        <section class="partes">
+          <div><h2>Para</h2><p><strong>${esc(c.nombre || '—')}</strong></p>${c.documento ? `<p>CC/NIT ${esc(c.documento)}</p>` : ''}<p>+${esc(c.telefono || '')}</p>${c.correo ? `<p>${esc(c.correo)}</p>` : ''}${q.placa ? `<p>Vehículo: <strong>${esc(q.placa)}</strong></p>` : ''}</div>
+          <div><h2>De</h2><p><strong>${esc(n.nombre)}</strong></p>${n.telefono ? `<p>Tel. ${esc(n.telefono)}</p>` : ''}${n.whatsapp ? `<p>WhatsApp +${esc(n.whatsapp)}</p>` : ''}${n.correo ? `<p>${esc(n.correo)}</p>` : ''}</div>
+        </section>
+        <table>
+          <thead><tr><th>Descripción</th><th class="n">Cant.</th><th class="n">Valor unitario</th><th class="n">Total</th></tr></thead>
+          <tbody>${q.items.map((i) => `<tr><td>${esc(i.descripcion)}</td><td class="n">${i.cantidad}</td><td class="n">${pesos(i.valor)}</td><td class="n">${pesos(i.cantidad * i.valor)}</td></tr>`).join('')}</tbody>
+        </table>
+        <div class="totales">
+          <span>Subtotal</span><span class="n">${pesos(q.subtotal)}</span>
+          ${q.descuento ? `<span>Descuento</span><span class="n">-${pesos(q.descuento)}</span>` : ''}
+          <span class="final">Total</span><span class="final n">${pesos(q.total)}</span>
+        </div>
+        ${q.notas ? `<div class="notas">${esc(q.notas)}</div>` : ''}
+        <footer><span>${esc(n.horario || '')}</span><span>Elaborada por ${esc(q.creadaPor || n.nombre)}</span></footer>`;
+    } catch (err) {
+      hoja.innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    }
+  </script>
+</body>
+</html>

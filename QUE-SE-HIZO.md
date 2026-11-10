@@ -33,19 +33,39 @@ Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes e
 - **Responsive** revisado en 320, 360, 390, 414, 600, 768, 1024, 1440 y 1920 px, sin nada que se salga por los lados. En celular, servicios, pasos y sedes se deslizan de lado.
 - **Animaciones** livianas (solo movimiento y opacidad): al bajar los elementos suben desde abajo y al subir bajan desde arriba; títulos palabra por palabra; botones con flecha, brillo e imán; barra naranja de progreso arriba. Se pausan fuera de pantalla y respetan la opción del equipo «reducir movimiento». Medido en Chrome: unos 105 cuadros por segundo al bajar la página.
 
-## 2. El panel de administración (`/admin`)
+## 2. El panel (`/admin`)
 
-| Pestaña | Qué se puede hacer |
+**Negocio** (administradores y asesores):
+
+| Pestaña | Qué hace |
 |---|---|
-| **Solicitudes** | Ver las citas pedidas desde la web y cambiar su estado: nueva, confirmada, atendida, cancelada. Enlace directo al WhatsApp de cada cliente. |
-| **Textos y contacto** | Nombre, frase de la portada, teléfono, WhatsApp, correo, horario y redes (Instagram, Facebook, TikTok, YouTube). |
-| **Servicios y precios** | Cada servicio con su descripción, qué incluye y precios por tipo de vehículo. |
-| **Sedes** | Crear, editar u ocultar sedes; subir la foto (se reduce sola) y poner la ubicación (latitud y longitud de Google Maps). |
-| **CRC cercanos** | Los centros que salen en el mapa: nombre, dirección, teléfono, nota y ubicación. |
-| **Pagos y SOAT** | Activar o apagar cada forma de pago, su texto, sus 3 pasos y su enlace de pago; texto y enlace del SOAT. |
-| **Preguntas frecuentes** | Crear, editar, ordenar u ocultar. |
-| **Bot de WhatsApp** | Encender o apagar el bot, elegir cómo se conecta, escribir el saludo, decidir si avisa las citas nuevas y si confirma al cliente, enviar un mensaje de prueba y ver o responder las conversaciones. |
-| **Mi cuenta** | Cambiar la contraseña. |
+| **Inicio** | Citas de hoy, mensajes sin leer, cotizaciones abiertas, clientes y próximas citas. Atajos para crear cita, cliente o cotización. |
+| **Citas** | Todas las citas (de la página, del bot o creadas en el panel). Filtros por estado y día, búsqueda, día y hora, sede, nota interna y estado. Al confirmar, el bot le escribe al cliente. |
+| **Clientes** | Se crean solos con cada cita o chat. Ficha con datos, placas, notas, historial de citas y cotizaciones, chat y botón de WhatsApp. |
+| **Cotizaciones** | Editor con los precios del catálogo en un clic, líneas libres, descuento y total. Numeración COT-0001, estados (borrador, enviada, aceptada, rechazada), hoja para imprimir o guardar en PDF y envío por WhatsApp. |
+| **Chats** | Conversaciones del WhatsApp oficial: leer, responder, «Atender yo» o devolver al bot. |
+| **Mi cuenta** | Cambiar la contraseña (cierra las demás sesiones abiertas). |
+
+**Página web** (solo administradores): Textos y contacto, Servicios y precios, Sedes, CRC cercanos, Pagos y SOAT, Preguntas frecuentes.
+
+**Configuración** (solo administradores):
+
+| Pestaña | Qué hace |
+|---|---|
+| **Bot de WhatsApp** | Encender o apagar el bot, elegir cómo se conecta, saludo, avisos y mensaje de prueba. |
+| **Usuarios** | Crear usuarios administradores o asesores, cambiar rol, activar o desactivar, poner contraseña nueva, cerrar sus sesiones. Pide otra vez la contraseña y queda abierta 10 minutos. |
+| **Seguridad** | Protecciones activas, sesiones abiertas (se pueden cerrar) y registro de actividad (quién hizo qué, cuándo y desde qué IP). |
+
+### Seguridad (igual que el panel de CENFIA)
+
+- Sesiones guardadas en el servidor: la cookie solo lleva un código al azar y en los datos queda su huella SHA-256. Se pueden cerrar desde Seguridad o Usuarios.
+- La sesión vence tras 8 horas sin uso, al cerrar el navegador (cookie sin fecha) y 20 segundos después de cerrar la pestaña.
+- 5 contraseñas equivocadas → bloqueo de 5 minutos por IP y por cuenta.
+- Roles: los asesores no pueden cambiar la página, el bot ni los usuarios (el servidor lo impide, no solo el menú).
+- Contraseñas con scrypt; datos cifrados (AES-256-GCM) en Vercel Blob; tokens del bot nunca se envían al navegador ni a la página pública.
+- Cabeceras de seguridad (CSP, no se puede mostrar dentro de otra página, nosniff, HSTS) y rechazo de peticiones que vienen de otros sitios.
+- Registro de actividad de ingresos, intentos fallidos, bloqueos y cada cambio.
+- Opcional: la variable `PANEL_CLAVE` en Vercel pasa a ser la clave maestra que pide la sección Usuarios.
 
 ### Bot de WhatsApp: dos formas de conectarlo
 
@@ -59,7 +79,7 @@ Los tokens y claves del bot se guardan cifrados y nunca se envían completos al 
 - **Servidor:** Node.js + Express 5 (`src/`). Sesión con cookie firmada, contraseñas con scrypt, límite de intentos de inicio de sesión.
 - **Datos:** en el computador, `datos/db.json` (no se sube a GitHub). En Vercel, cifrados (AES-256-GCM) en Vercel Blob. Los datos del computador y los de internet son independientes.
 - **Página:** HTML, CSS y JavaScript sin framework (`public/`). Letra Archivo. Leaflet para el mapa y GSAP solo para el imán de los botones y la inclinación de tarjetas (en `public/vendor/`).
-- **Pruebas:** `npm test` (20 pruebas: cálculo de la revisión, solicitudes, panel, sedes, fotos, contraseña y bot de WhatsApp).
+- **Pruebas:** `npm test` (25 pruebas: cálculo de la revisión, citas, panel, sedes, fotos, contraseña, bot de WhatsApp, seguridad, roles, clientes y cotizaciones).
 - **Archivos principales:**
   - `public/index.html`, `public/css/sitio.css`: la página.
   - `public/js/sitio.js`: arma cada sección con los datos del panel; carrusel de pagos; mapa; agenda.
@@ -69,6 +89,8 @@ Los tokens y claves del bot se guardan cifrados y nunca se envían completos al 
   - `public/js/rtm.js`: cálculo de la fecha de la tecnomecánica y distancias.
   - `public/admin.html`, `public/js/admin.js`, `public/css/admin.css`: el panel; `public/js/admin-bot.js`: su pestaña del bot.
   - `src/bot.js` y `src/rutas/bot.js`: el bot de WhatsApp (respuestas, webhook de Meta, API para bot propio).
+  - `src/auth.js` y `src/rutas/sesion.js`: seguridad y sesiones. `src/rutas/crm.js` y `src/clientes.js`: citas, clientes, cotizaciones, usuarios y actividad.
+  - `public/js/panel-crm.js`: pestañas Inicio, Citas, Clientes, Cotizaciones, Usuarios y Seguridad. `public/cotizacion.html`: hoja imprimible.
   - `src/rutas/`: rutas públicas, de sesión y del panel. `src/semilla.js`: datos iniciales.
 
 ### Cómo abrirla y publicarla

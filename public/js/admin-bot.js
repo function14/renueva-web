@@ -1,4 +1,4 @@
-// Pestaña «Bot de WhatsApp» del panel: conexión (oficial de Meta o bot propio), mensajes y conversaciones.
+// Pestañas «Bot de WhatsApp» (conexión y mensajes, solo admin) y «Chats» (conversaciones, admin y asesores).
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -6,13 +6,19 @@ let estado = null;          // { config, conversaciones, menu }
 let abierta = null;         // conversación abierta { id, mensajes, ... }
 let refresco = null;
 
-export async function iniciarBot(contenido, { api, avisar, esc }) {
+export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {}) {
+  const { soloChats = false, botCloud = false, abrir: abrirAl, alLeer, irA } = opciones;
+  // Marca de esta vista: si se cambia de pestaña, las respuestas que lleguen tarde no pintan encima.
+  const marca = `bot-${Math.random().toString(36).slice(2)}`;
+  contenido.dataset.vista = marca;
   const v = (x) => esc(x ?? '');
   const fecha = (iso) => (iso ? new Date(iso).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—');
   const copiar = (texto) => navigator.clipboard?.writeText(texto).then(() => avisar('Copiado.'), () => avisar('No se pudo copiar; selecciónalo y cópialo a mano.', true));
 
   async function cargar() {
-    estado = await api('/admin/bot');
+    estado = soloChats
+      ? { config: { modo: botCloud ? 'cloud' : 'otro' }, conversaciones: await api('/admin/bot/conversaciones'), menu: '' }
+      : await api('/admin/bot');
     pintar();
   }
 
@@ -91,7 +97,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }) {
           <span class="chat-fecha">${fecha(c.actualizada)}</span>
         </button></li>`).join('')}</ul>
         <div class="chat-panel">${abierta ? vistaChat() : '<p class="vacio">Elige una conversación para verla y responder.</p>'}</div>
-      </div>` : `<p class="vacio">Todavía no hay conversaciones. ${estado.config.modo === 'cloud' ? 'Aparecen aquí cuando alguien le escribe al número de WhatsApp conectado.' : 'Con tu propio bot, las conversaciones se ven en ese bot.'}</p>`}
+      </div>` : `<p class="vacio">Todavía no hay conversaciones. ${estado.config.modo === 'cloud' ? 'Aparecen aquí cuando alguien le escribe al número de WhatsApp conectado.' : 'Aparecen aquí cuando se conecta el WhatsApp oficial en «Bot de WhatsApp». (Si usas tu propio bot, sus chats se ven en ese bot.)'}</p>`}
     </div>`;
   }
 
@@ -116,6 +122,14 @@ export async function iniciarBot(contenido, { api, avisar, esc }) {
   }
 
   function pintar() {
+    if (contenido.dataset.vista !== marca) return; // se cambió de pestaña
+    if (soloChats) {
+      contenido.innerHTML = `<div class="cabeza"><div><h1>Chats</h1><p>Lo que tus clientes escriben al WhatsApp conectado. Responde tú o deja que conteste el bot.</p></div></div>
+        ${botCloud ? '' : '<p class="ejemplo">El WhatsApp oficial no está conectado: puedes leer los chats guardados, pero no responder desde aquí. Un administrador lo conecta en «Bot de WhatsApp».</p>'}
+        ${vistaConversaciones()}`;
+      conectarEventos();
+      return;
+    }
     const c = estado.config;
     contenido.innerHTML = `
       <div class="cabeza"><div><h1>Bot de WhatsApp</h1><p>Conecta un número de WhatsApp para que conteste solo las preguntas de tus clientes y te avise de las citas nuevas.</p></div></div>
@@ -146,7 +160,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }) {
           <button class="boton boton-claro" type="button" id="bot-prueba">Enviar mensaje de prueba</button>
         </div>
       </form>
-      ${vistaConversaciones()}`;
+      <div class="tarjeta"><div class="tarjeta-cabeza"><h2>Conversaciones</h2><button type="button" class="boton boton-claro" id="ir-chats">Abrir Chats</button></div><p class="nota-ayuda">Las conversaciones con tus clientes están en la pestaña «Chats», donde también las ven los asesores.</p></div>`;
     mostrarModo();
     conectarEventos();
   }
@@ -168,6 +182,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }) {
 
   async function abrir(id) {
     abierta = await api(`/admin/bot/conversaciones/${id}`);
+    alLeer?.();
     const resumen = estado.conversaciones.find((x) => x.id === id);
     if (resumen) resumen.noLeidos = 0;
     pintar();
@@ -176,9 +191,11 @@ export async function iniciarBot(contenido, { api, avisar, esc }) {
   }
 
   function conectarEventos() {
-    const form = $('#f-bot');
-    for (const r of $$('[name=modo]', form)) r.addEventListener('change', mostrarModo);
     for (const b of $$('[data-copiar]', contenido)) b.addEventListener('click', () => copiar(b.dataset.copiar));
+    $('#ir-chats', contenido)?.addEventListener('click', () => irA?.('chats'));
+    const form = $('#f-bot');
+    if (!form) return conectarChats();
+    for (const r of $$('[name=modo]', form)) r.addEventListener('change', mostrarModo);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const boton = form.querySelector('[type=submit]');
@@ -193,6 +210,9 @@ export async function iniciarBot(contenido, { api, avisar, esc }) {
       catch (err) { avisar(err.message, true); await cargar(); }
       finally { e.target.disabled = false; }
     });
+  }
+
+  function conectarChats() {
     $('#bot-refrescar')?.addEventListener('click', () => cargar().then(() => abierta && abrir(abierta.id)));
     for (const b of $$('[data-chat]', contenido)) b.addEventListener('click', () => abrir(b.dataset.chat).catch((err) => avisar(err.message, true)));
     for (const b of $$('[data-chat-estado]', contenido)) {
@@ -220,10 +240,12 @@ export async function iniciarBot(contenido, { api, avisar, esc }) {
   // Mientras la pestaña está abierta, los chats se actualizan cada 20 s (sin perder lo que se está escribiendo).
   clearInterval(refresco);
   refresco = setInterval(async () => {
-    if (!document.contains($('#f-bot')) ) return clearInterval(refresco);
-    if (document.activeElement?.closest('form')) return;
-    try { estado = await api('/admin/bot'); if (abierta) abierta = await api(`/admin/bot/conversaciones/${abierta.id}`); pintar(); } catch { /* sin conexión: se intenta de nuevo */ }
+    if (contenido.dataset.vista !== marca) return clearInterval(refresco);
+    if (!soloChats || document.activeElement?.closest('form') || document.hidden) return;
+    try { await cargar(); if (abierta) { abierta = await api(`/admin/bot/conversaciones/${abierta.id}`); pintar(); } } catch { /* sin conexión: se intenta de nuevo */ }
   }, 20000);
 
+  abierta = null;
   await cargar();
+  if (soloChats && abrirAl) await abrir(abrirAl);
 }

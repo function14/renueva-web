@@ -15,7 +15,7 @@
   <main class="ingreso-caja">
     <a class="ingreso-marca" href="/">Auto<br><span>Más</span></a>
     <h1>Panel de administración</h1>
-    <p>Entra para cambiar textos, precios, sedes, centros médicos y formas de pago, y para ver las solicitudes de cita.</p>
+    <p>Citas, clientes, cotizaciones, chats de WhatsApp y el contenido de la página.</p>
     <form id="form-ingreso" novalidate>
       <label class="campo">Correo<input type="email" name="email" autocomplete="username" required autofocus></label>
       <label class="campo">Contraseña<input type="password" name="clave" autocomplete="current-password" required></label>
@@ -26,6 +26,7 @@
   </main>
   <script type="module">
     const form = document.getElementById('form-ingreso');
+    if (new URLSearchParams(location.search).has('vencida')) document.getElementById('error').textContent = 'Tu sesión se cerró por seguridad. Vuelve a ingresar.';
     const sesion = await fetch('/api/sesion/yo');
     if (sesion.ok) location.replace('/admin');
     form.addEventListener('submit', async (e) => {

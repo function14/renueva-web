@@ -98,7 +98,7 @@ test('al confirmar una cita el bot le escribe al cliente', async () => {
   assert.match(enviados.at(-1).text.body, /Nueva cita/); // aviso al número del negocio
   const { json: todo } = await pedir('/admin/todo');
   const s = todo.solicitudes.find((x) => x.placa === 'XYZ987');
-  await pedir(`/admin/solicitudes/${s.id}`, { method: 'PUT', body: { estado: 'confirmada' } });
+  await pedir(`/crm/citas/${s.id}`, { method: 'PUT', body: { estado: 'confirmada' } });
   assert.equal(enviados.at(-1).to, '573004445566');
   assert.match(enviados.at(-1).text.body, /confirmada/);
 });

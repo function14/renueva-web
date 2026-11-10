@@ -16,17 +16,27 @@
     <aside class="lateral">
       <a class="lateral-marca" href="/" target="_blank" rel="noopener"><img src="/img/logo-automas.png" alt="CDA Auto Más" width="423" height="139"></a>
       <nav aria-label="Secciones del panel">
-        <button type="button" data-tab="solicitudes" aria-current="page">Solicitudes <span id="cuenta-nuevas" class="burbuja" hidden></span></button>
-        <button type="button" data-tab="textos">Textos y contacto</button>
-        <button type="button" data-tab="servicios">Servicios y precios</button>
-        <button type="button" data-tab="sedes">Sedes</button>
-        <button type="button" data-tab="centros">CRC cercanos</button>
-        <button type="button" data-tab="pagos">Pagos y SOAT</button>
-        <button type="button" data-tab="bot">Bot de WhatsApp</button>
-        <button type="button" data-tab="preguntas">Preguntas frecuentes</button>
+        <p class="grupo">Negocio</p>
+        <button type="button" data-tab="inicio" aria-current="page">Inicio</button>
+        <button type="button" data-tab="citas">Citas <span id="cuenta-nuevas" class="burbuja" hidden></span></button>
+        <button type="button" data-tab="clientes">Clientes</button>
+        <button type="button" data-tab="cotizaciones">Cotizaciones</button>
+        <button type="button" data-tab="chats">Chats <span id="cuenta-chats" class="burbuja" hidden></span></button>
+        <p class="grupo" data-rol="admin">Página web</p>
+        <button type="button" data-tab="textos" data-rol="admin">Textos y contacto</button>
+        <button type="button" data-tab="servicios" data-rol="admin">Servicios y precios</button>
+        <button type="button" data-tab="sedes" data-rol="admin">Sedes</button>
+        <button type="button" data-tab="centros" data-rol="admin">CRC cercanos</button>
+        <button type="button" data-tab="pagos" data-rol="admin">Pagos y SOAT</button>
+        <button type="button" data-tab="preguntas" data-rol="admin">Preguntas frecuentes</button>
+        <p class="grupo" data-rol="admin">Configuración</p>
+        <button type="button" data-tab="bot" data-rol="admin">Bot de WhatsApp</button>
+        <button type="button" data-tab="usuarios" data-rol="admin">Usuarios</button>
+        <button type="button" data-tab="seguridad" data-rol="admin">Seguridad</button>
         <button type="button" data-tab="cuenta">Mi cuenta</button>
       </nav>
       <div class="lateral-pie">
+        <p class="yo" id="yo"></p>
         <a href="/" target="_blank" rel="noopener">Ver la página</a>
         <button type="button" id="btn-salir">Cerrar sesión</button>
       </div>
