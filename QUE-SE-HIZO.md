@@ -44,14 +44,22 @@ Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes e
 | **CRC cercanos** | Los centros que salen en el mapa: nombre, dirección, teléfono, nota y ubicación. |
 | **Pagos y SOAT** | Activar o apagar cada forma de pago, su texto, sus 3 pasos y su enlace de pago; texto y enlace del SOAT. |
 | **Preguntas frecuentes** | Crear, editar, ordenar u ocultar. |
+| **Bot de WhatsApp** | Encender o apagar el bot, elegir cómo se conecta, escribir el saludo, decidir si avisa las citas nuevas y si confirma al cliente, enviar un mensaje de prueba y ver o responder las conversaciones. |
 | **Mi cuenta** | Cambiar la contraseña. |
+
+### Bot de WhatsApp: dos formas de conectarlo
+
+1. **WhatsApp oficial (Meta Cloud API).** Meta envía cada mensaje a `/api/whatsapp/webhook` y la página contesta sola con un menú: precios, sedes, cuándo te toca la revisión (calcula la fecha si el cliente escribe la placa y la fecha de matrícula), agendar, CRC, pagos, horario y hablar con un asesor. Si el cliente pide un asesor, el bot deja de contestar y avisa al número del negocio; desde el panel se responde. Cuando entra una cita nueva avisa al negocio, y al marcar una cita como «confirmada» le escribe al cliente. Funciona en Vercel, sin servidor encendido. Hace falta una app en developers.facebook.com con el producto WhatsApp: los pasos están en el panel. Meta solo deja escribir primero a alguien con una **plantilla aprobada** (fuera de las 24 horas desde su último mensaje); su nombre se pone en el panel.
+2. **Mi propio bot** (por ejemplo el bot de CENFIA). La página envía a la URL del bot cada cita nueva o cambio de estado (`POST` firmado con `X-CDA-Firma`), y el bot puede leer los datos en `GET /api/bot/info` y agendar en `POST /api/bot/solicitudes` con la clave compartida (`Authorization: Bearer …`).
+
+Los tokens y claves del bot se guardan cifrados y nunca se envían completos al navegador ni a la página pública.
 
 ## 3. Cómo está hecho
 
 - **Servidor:** Node.js + Express 5 (`src/`). Sesión con cookie firmada, contraseñas con scrypt, límite de intentos de inicio de sesión.
 - **Datos:** en el computador, `datos/db.json` (no se sube a GitHub). En Vercel, cifrados (AES-256-GCM) en Vercel Blob. Los datos del computador y los de internet son independientes.
 - **Página:** HTML, CSS y JavaScript sin framework (`public/`). Letra Archivo. Leaflet para el mapa y GSAP solo para el imán de los botones y la inclinación de tarjetas (en `public/vendor/`).
-- **Pruebas:** `npm test` (15 pruebas: cálculo de la revisión, solicitudes, panel, sedes, fotos, contraseña).
+- **Pruebas:** `npm test` (20 pruebas: cálculo de la revisión, solicitudes, panel, sedes, fotos, contraseña y bot de WhatsApp).
 - **Archivos principales:**
   - `public/index.html`, `public/css/sitio.css`: la página.
   - `public/js/sitio.js`: arma cada sección con los datos del panel; carrusel de pagos; mapa; agenda.
@@ -59,7 +67,8 @@ Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes e
   - `public/js/efectos.js`: tema, menú, botones, apariciones al hacer scroll.
   - `public/js/idioma.js`: diccionario inglés.
   - `public/js/rtm.js`: cálculo de la fecha de la tecnomecánica y distancias.
-  - `public/admin.html`, `public/js/admin.js`, `public/css/admin.css`: el panel.
+  - `public/admin.html`, `public/js/admin.js`, `public/css/admin.css`: el panel; `public/js/admin-bot.js`: su pestaña del bot.
+  - `src/bot.js` y `src/rutas/bot.js`: el bot de WhatsApp (respuestas, webhook de Meta, API para bot propio).
   - `src/rutas/`: rutas públicas, de sesión y del panel. `src/semilla.js`: datos iniciales.
 
 ### Cómo abrirla y publicarla
@@ -89,3 +98,4 @@ bash publicar.sh     # publica en Vercel (pide la sesión de Vercel iniciada)
 - **Ubicación exacta** de cada sede (hoy es aproximada).
 - **Enlaces de pago** (pasarela, Addi, Sistecrédito) y enlace del SOAT.
 - **Contraseña del panel:** cambiarla antes de entregarlo.
+- **Bot de WhatsApp:** crear la app en Meta y un número de WhatsApp Business para el negocio (o decidir conectar el bot de CENFIA).

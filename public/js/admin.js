@@ -1,4 +1,6 @@
 // Panel de administración: cada pestaña edita una parte de la página pública.
+import { iniciarBot } from './admin-bot.js';
+
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,7 +75,7 @@ $('#btn-salir').addEventListener('click', async () => {
 });
 
 function pintar() {
-  const vistas = { solicitudes, textos, servicios, sedes, centros, pagos, preguntas, cuenta };
+  const vistas = { solicitudes, textos, servicios, sedes, centros, pagos, preguntas, cuenta, bot: () => '<p class="cargando">Cargando el bot…</p>' };
   // Los <details> abiertos se conservan al volver a pintar después de guardar.
   const abiertos = $$('details[open]', contenido).map((d) => d.dataset.id);
   contenido.innerHTML = vistas[pestana]();
@@ -409,6 +411,7 @@ const conectar = {
       guardarCon(form, () => api('/admin/config', { method: 'PUT', body: cuerpo }));
     });
   },
+  bot() { iniciarBot(contenido, { api, avisar, esc }).catch((err) => { contenido.innerHTML = `<p class="vacio">${esc(err.message)}</p>`; }); },
   servicios: conectarColecciones,
   sedes: conectarColecciones,
   centros: conectarColecciones,

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db, guardar, nuevoId, codigoSolicitud } from '../db.js';
 import { CATEGORIAS, PAGOS, exigir, limpiarPlaca, placaValida, texto } from '../negocio.js';
+import { avisarNuevaSolicitud } from '../bot.js';
 
 export const publico = Router();
 
@@ -12,7 +13,8 @@ publico.get('/sitio', (_req, res) => {
   const pagos = Object.fromEntries(Object.entries(d.config.pagos || {}).filter(([, p]) => p.activo));
   res.set('Cache-Control', 'no-store');
   res.json({
-    config: { ...d.config, pagos },
+    // Sin la configuración del bot: tiene tokens y claves que nunca deben salir al público.
+    config: (({ bot, ...resto }) => ({ ...resto, pagos }))(d.config),
     servicios: visibles(d.servicios),
     sedes: visibles(d.sedes),
     centros: visibles(d.centros),
@@ -20,9 +22,9 @@ publico.get('/sitio', (_req, res) => {
   });
 });
 
-publico.post('/solicitudes', (req, res) => {
+// Crea una cita con validaciones (la usan la página y el bot externo en /api/bot/solicitudes).
+export function crearSolicitud(b = {}, origen = 'web') {
   const d = db();
-  const b = req.body || {};
   const nombre = texto(b.nombre, 80);
   const telefono = texto(b.telefono, 20).replace(/[^\d+ ]/g, '');
   const placa = limpiarPlaca(b.placa);
@@ -44,11 +46,18 @@ publico.post('/solicitudes', (req, res) => {
   const solicitud = {
     id: nuevoId(), codigo: codigoSolicitud(), creada: new Date().toISOString(),
     nombre, telefono, placa: conVehiculo ? placa : '', categoria: conVehiculo ? categoria : null,
-    servicio: servicio.id, sedeId: sede.id, fecha, pago, estado: 'nueva', nota: '',
+    servicio: servicio.id, sedeId: sede.id, fecha, pago, estado: 'nueva', nota: '', origen,
   };
   d.solicitudes.push(solicitud);
   guardar();
-  res.status(201).json({ codigo: solicitud.codigo, enlacePago: d.config.pagos?.[pago]?.enlace || '' });
+  return solicitud;
+}
+
+publico.post('/solicitudes', async (req, res) => {
+  const solicitud = crearSolicitud(req.body);
+  await avisarNuevaSolicitud(solicitud);
+  guardar();
+  res.status(201).json({ codigo: solicitud.codigo, enlacePago: db().config.pagos?.[solicitud.pago]?.enlace || '' });
 });
 
 // Fotos subidas desde el panel (se guardan comprimidas junto con los datos).

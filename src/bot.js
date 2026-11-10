@@ -1,0 +1,317 @@
+// Bot de WhatsApp de la página. Dos formas de conectarlo (se eligen en el panel, pestaña «Bot de WhatsApp»):
+//
+// 1. «cloud»: WhatsApp oficial de Meta (Cloud API). Meta llama a /api/whatsapp/webhook con cada mensaje y
+//    esta página contesta con un menú usando los mismos datos del panel (precios, sedes, CRC, pagos…).
+//    No necesita un servidor encendido: funciona en Vercel.
+// 2. «externo»: un bot propio (por ejemplo el bot de CENFIA en el servidor). La página le avisa por webhook de
+//    cada cita nueva o cambio de estado, y el bot puede leer los datos en /api/bot/info y crear citas en
+//    /api/bot/solicitudes, siempre con la clave compartida.
+import crypto from 'node:crypto';
+import { db, guardar, nuevoId } from './db.js';
+import { proximaRevision, pareceMoto, fechaLarga } from '../public/js/rtm.js';
+
+const GRAPH = 'https://graph.facebook.com/v21.0';
+const MAX_CONVERSACIONES = 200;
+const MAX_MENSAJES = 60;
+
+export function configBot() {
+  const c = db().config;
+  c.bot ??= {};
+  const b = c.bot;
+  b.activo ??= false;
+  b.modo ??= 'cloud';
+  b.cloud ??= {};
+  b.cloud.verifyToken ||= crypto.randomBytes(12).toString('hex');
+  b.externo ??= {};
+  b.externo.secreto ||= crypto.randomBytes(24).toString('hex');
+  b.bienvenida ??= '¡Hola! Soy el asistente de {nombre}. Te ayudo con tu revisión técnico-mecánica.';
+  b.avisarSolicitudes ??= true;
+  b.confirmarCliente ??= true;
+  return b;
+}
+
+const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const pesos = (n) => '$' + Math.round(n).toLocaleString('es-CO');
+const urlSitio = (req) => (req ? `${req.protocol}://${req.get('host')}` : '');
+
+// ---------- Respuestas automáticas (modo «cloud») ----------
+function menu() {
+  return [
+    'Escribe el número de lo que necesitas:',
+    '1. Precios',
+    '2. Sedes y direcciones',
+    '3. ¿Cuándo me toca la revisión?',
+    '4. Agendar una cita',
+    '5. CRC cercanos (examen para la licencia)',
+    '6. Formas de pago y cuotas',
+    '7. Horario',
+    '8. Hablar con un asesor',
+  ].join('\n');
+}
+
+function textoPrecios(d) {
+  const lineas = [];
+  for (const s of d.servicios.filter((x) => x.visible !== false && x.precios?.length)) {
+    lineas.push(`*${s.nombre}*`);
+    for (const p of s.precios) lineas.push(`• ${p.etiqueta}: ${pesos(p.valor)}`);
+  }
+  return lineas.length ? `${lineas.join('\n')}\n\nEl SOAT tiene el valor que fija la ley según tu vehículo.` : 'Escríbenos y te damos el precio para tu vehículo.';
+}
+
+function textoSedes(d) {
+  const nombres = { moto: 'motos', liviano: 'carros', pesado: 'pesados' };
+  return d.sedes.filter((s) => s.visible !== false)
+    .map((s) => `*${s.nombre}*\n${s.direccion}\nAtiende: ${s.categorias.map((c) => nombres[c]).join(', ')}`)
+    .join('\n\n');
+}
+
+function textoCrc(d, sitio) {
+  const centros = d.centros.filter((c) => c.visible !== false).slice(0, 6);
+  if (!centros.length) return 'Pronto tendremos la lista de CRC cercanos.';
+  return `Los CRC (Centros de Reconocimiento de Conductores) expiden el certificado para sacar o renovar la licencia:\n\n${centros.map((c) => `*${c.nombre}*\n${c.direccion}`).join('\n\n')}${sitio ? `\n\nVe el más cercano a ti en el mapa: ${sitio}/#crc` : ''}`;
+}
+
+function textoPagos(d) {
+  const pagos = Object.values(d.config.pagos || {}).filter((p) => p.activo);
+  return pagos.map((p) => `*${p.nombre}*: ${p.texto}`).join('\n\n') || 'Puedes pagar en la sede.';
+}
+
+// Fechas escritas como 15/03/2021, 15-03-2021 o 2021-03-15.
+function leerFechas(texto) {
+  const fechas = [];
+  for (const m of texto.matchAll(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})|(\d{4})-(\d{1,2})-(\d{1,2})/g)) {
+    const [a, mes, d] = m[4] ? [m[4], m[5], m[6]] : [m[3], m[2], m[1]];
+    fechas.push(`${a}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+  }
+  return fechas;
+}
+
+function textoVencimiento(texto, d) {
+  const placa = (texto.toUpperCase().match(/\b[A-Z]{3}\s?\d{2}[A-Z0-9]\b/) || [''])[0].replace(/\s/g, '');
+  const [matricula, ultima] = leerFechas(texto);
+  if (!matricula) return null;
+  const moto = placa && pareceMoto(placa);
+  const publico = /taxi|publico|bus|carga/.test(sinTildes(texto));
+  const r = proximaRevision({ categoria: moto ? 'moto' : 'liviano', publico, matricula, ultima });
+  if (!r) return 'No pude leer esa fecha. Escríbela así: 15/03/2021';
+  const quien = placa ? `La placa ${placa}` : 'Tu vehículo';
+  const dias = Math.abs(r.dias);
+  const nDias = `${dias} ${dias === 1 ? 'día' : 'días'}`;
+  const precio = d.servicios.find((s) => s.id === 'tecnomecanica')?.precios.find((p) => p.categoria === (moto ? 'moto' : 'liviano'));
+  const textos = {
+    'no-aplica': `${quien} aún no necesita revisión. La primera le toca el ${fechaLarga(r.fecha)} (en ${nDias}).`,
+    pronto: `${quien} debe hacer la revisión antes del ${fechaLarga(r.fecha)}: faltan ${nDias}. ¡Agenda ya y evita la multa!`,
+    'al-dia': `${quien} está al día. La próxima revisión vence el ${fechaLarga(r.fecha)} (en ${nDias}).`,
+    vencida: `La revisión de ${placa || 'tu vehículo'} venció el ${fechaLarga(r.fecha)}, hace ${nDias}. Circular así tiene multa e inmovilización: ven hoy mismo.`,
+    'falta-ultima': `${quien} ya pasó su primera revisión (${fechaLarga(r.fecha)}). Escríbeme también la fecha de la última revisión para decirte cuándo vence.`,
+  };
+  return `${textos[r.estado]}${precio ? `\nValor: ${pesos(precio.valor)} (${moto ? 'moto' : 'carro particular'}).` : ''}`;
+}
+
+// Devuelve el texto de respuesta para un mensaje del cliente, o null si debe contestar un asesor.
+export function responder(texto, conversacion, { sitio = '' } = {}) {
+  const d = db();
+  const b = configBot();
+  const t = sinTildes(texto);
+  const nombre = d.config.nombre;
+  const saludo = b.bienvenida.replaceAll('{nombre}', nombre);
+  const enlaceAgenda = sitio ? `${sitio}/#agendar` : '';
+
+  if (conversacion.estado === 'asesor') {
+    if (/^(menu|bot|inicio)$/.test(t)) { conversacion.estado = 'bot'; return `${saludo}\n\n${menu()}`; }
+    return null;
+  }
+  const vencimiento = textoVencimiento(texto, d);
+  if (vencimiento) return `${vencimiento}\n\nEscribe 4 para agendar o 0 para ver el menú.`;
+
+  const es = (n, ...palabras) => t === String(n) || palabras.some((p) => t.includes(p));
+  if (es(1, 'precio', 'tarifa', 'cuanto', 'valor', 'costo')) return `${textoPrecios(d)}\n\nEscribe 4 para agendar o 0 para ver el menú.`;
+  if (es(2, 'sede', 'direccion', 'donde', 'ubicacion', 'queda')) return `Tenemos ${d.sedes.filter((s) => s.visible !== false).length} sedes:\n\n${textoSedes(d)}\n\nEscribe 4 para agendar o 0 para ver el menú.`;
+  if (es(3, 'placa', 'vence', 'cuando me toca', 'toca la revision')) return 'Escríbeme tu placa y la fecha de matrícula (está en la licencia de tránsito). Si ya hiciste alguna revisión, agrega la fecha de la última.\n\nEjemplo: ABC123 15/03/2021 10/04/2025';
+  if (es(4, 'agendar', 'cita', 'reservar', 'turno')) return `Agenda tu revisión en un minuto${enlaceAgenda ? ` aquí: ${enlaceAgenda}` : ' en nuestra página'}.\nEliges la sede, el día y cómo pagar; te confirmamos la hora por este chat.`;
+  if (es(5, 'crc', 'licencia', 'examen', 'medico')) return textoCrc(d, sitio);
+  if (es(6, 'pago', 'pagar', 'cuota', 'addi', 'sistecredito', 'pse', 'tarjeta')) return `${textoPagos(d)}\n\nEscribe 0 para ver el menú.`;
+  if (es(7, 'horario', 'hora', 'abren', 'cierran', 'atienden')) return `${d.config.horario}\n\nEscribe 0 para ver el menú.`;
+  if (es(8, 'asesor', 'humano', 'persona', 'hablar con')) {
+    conversacion.estado = 'asesor';
+    conversacion.pidioAsesor = new Date().toISOString();
+    return 'Listo, un asesor te escribe por aquí en breve. Si quieres volver al menú automático, escribe *menu*.';
+  }
+  if (t === '0' || /^(hola|buenas|buenos|menu|inicio|info)/.test(t) || conversacion.mensajes.length <= 1) return `${saludo}\n\n${menu()}`;
+  return `No te entendí bien.\n\n${menu()}`;
+}
+
+// ---------- Conversaciones ----------
+function conversacionDe(telefono, nombre) {
+  const d = db();
+  let c = d.conversaciones.find((x) => x.telefono === telefono);
+  if (!c) {
+    c = { id: nuevoId(), telefono, nombre: nombre || '', estado: 'bot', mensajes: [], actualizada: new Date().toISOString(), noLeidos: 0 };
+    d.conversaciones.unshift(c);
+    if (d.conversaciones.length > MAX_CONVERSACIONES) d.conversaciones.length = MAX_CONVERSACIONES;
+  }
+  if (nombre) c.nombre = nombre;
+  return c;
+}
+
+function anotar(c, de, texto) {
+  c.mensajes.push({ de, texto, fecha: new Date().toISOString() });
+  if (c.mensajes.length > MAX_MENSAJES) c.mensajes.splice(0, c.mensajes.length - MAX_MENSAJES);
+  c.actualizada = new Date().toISOString();
+  if (de === 'cliente') c.noLeidos = (c.noLeidos || 0) + 1;
+}
+
+// ---------- Meta Cloud API ----------
+export function verificarFirmaMeta(cuerpoCrudo, firma, appSecret) {
+  if (!appSecret) return true; // sin clave secreta configurada no se puede comprobar (el panel lo advierte)
+  if (!firma || !cuerpoCrudo) return false;
+  const esperada = 'sha256=' + crypto.createHmac('sha256', appSecret).update(cuerpoCrudo).digest('hex');
+  return esperada.length === firma.length && crypto.timingSafeEqual(Buffer.from(esperada), Buffer.from(firma));
+}
+
+export async function enviarWhatsApp(telefono, contenido) {
+  const b = configBot();
+  const { telefonoId, token } = b.cloud;
+  if (!telefonoId || !token) throw new Error('Falta el ID del número o el token de Meta.');
+  const cuerpo = typeof contenido === 'string'
+    ? { messaging_product: 'whatsapp', to: telefono, type: 'text', text: { body: contenido.slice(0, 4000), preview_url: true } }
+    : { messaging_product: 'whatsapp', to: telefono, ...contenido };
+  const r = await fetch(`${GRAPH}/${encodeURIComponent(telefonoId)}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+    signal: AbortSignal.timeout(15000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = j.error || {};
+    // 131047: pasaron más de 24 h desde el último mensaje del cliente; Meta exige una plantilla.
+    const msg = e.code === 131047 || e.error_data?.details?.includes('24 hours')
+      ? 'Meta no deja escribir primero a este número sin una plantilla aprobada (pasaron más de 24 horas desde su último mensaje).'
+      : e.message || `Meta respondió ${r.status}.`;
+    b.ultimoError = { fecha: new Date().toISOString(), mensaje: msg };
+    throw new Error(msg);
+  }
+  return j;
+}
+
+// Mensaje que inicia el negocio (aviso al admin o confirmación al cliente): plantilla si hay una configurada.
+async function enviarAviso(telefono, texto, parametros) {
+  const { plantilla, idiomaPlantilla } = configBot().cloud;
+  if (plantilla) {
+    return enviarWhatsApp(telefono, {
+      type: 'template',
+      template: { name: plantilla, language: { code: idiomaPlantilla || 'es' }, components: [{ type: 'body', parameters: parametros.map((p) => ({ type: 'text', text: String(p).slice(0, 200) })) }] },
+    });
+  }
+  return enviarWhatsApp(telefono, texto);
+}
+
+// Procesa el JSON que manda Meta. Devuelve cuántos mensajes contestó.
+export async function procesarWebhookMeta(cuerpo, req) {
+  const b = configBot();
+  b.ultimaActividad = new Date().toISOString();
+  if (!b.activo || b.modo !== 'cloud') { guardar(); return 0; }
+  let contestados = 0;
+  for (const entrada of cuerpo?.entry || []) {
+    for (const cambio of entrada.changes || []) {
+      const v = cambio.value || {};
+      const nombres = Object.fromEntries((v.contacts || []).map((c) => [c.wa_id, c.profile?.name]));
+      for (const m of v.messages || []) {
+        const telefono = String(m.from || '').replace(/\D/g, '');
+        if (!telefono) continue;
+        const c = conversacionDe(telefono, nombres[m.from]);
+        if (c.vistos?.includes(m.id)) continue; // Meta puede reenviar el mismo mensaje
+        c.vistos = [...(c.vistos || []).slice(-30), m.id];
+        const texto = m.type === 'text' ? m.text?.body || ''
+          : m.type === 'interactive' ? (m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '')
+          : m.type === 'button' ? m.button?.text || ''
+          : `[${m.type}]`;
+        anotar(c, 'cliente', texto);
+        const respuesta = m.type === 'text' || m.type === 'interactive' || m.type === 'button'
+          ? responder(texto, c, { sitio: urlSitio(req) })
+          : (c.estado === 'asesor' ? null : `Por ahora solo leo mensajes de texto.\n\n${menu()}`);
+        if (respuesta) {
+          try { await enviarWhatsApp(telefono, respuesta); anotar(c, 'bot', respuesta); contestados += 1; }
+          catch (err) { anotar(c, 'error', err.message); }
+        }
+        if (c.estado === 'asesor' && c.pidioAsesor && !c.avisado && b.cloud.numeroAviso) {
+          c.avisado = true;
+          await enviarAviso(b.cloud.numeroAviso, `${c.nombre || telefono} pidió hablar con un asesor. Respóndele desde el panel.`, [c.nombre || telefono, 'pidió hablar con un asesor']).catch(() => {});
+        }
+      }
+    }
+  }
+  guardar();
+  return contestados;
+}
+
+// ---------- Avisos de citas (los dos modos) ----------
+async function avisarExterno(evento, solicitud) {
+  const { url, secreto } = configBot().externo;
+  if (!url) return;
+  const cuerpo = JSON.stringify({ evento, negocio: db().config.nombre, solicitud, fecha: new Date().toISOString() });
+  const firma = crypto.createHmac('sha256', secreto).update(cuerpo).digest('hex');
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Firma': `sha256=${firma}` }, body: cuerpo, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`El bot respondió ${r.status}.`);
+  } catch (err) {
+    configBot().ultimoError = { fecha: new Date().toISOString(), mensaje: `No se pudo avisar al bot: ${err.message}` };
+  }
+}
+
+const describir = (s) => {
+  const d = db();
+  const sede = d.sedes.find((x) => x.id === s.sedeId)?.nombre || '';
+  const servicio = d.servicios.find((x) => x.id === s.servicio)?.nombre || s.servicio;
+  return { sede, servicio };
+};
+
+export async function avisarNuevaSolicitud(s) {
+  const b = configBot();
+  if (!b.activo) return;
+  const { sede, servicio } = describir(s);
+  if (b.modo === 'externo') return avisarExterno('solicitud.nueva', { ...s, sede, servicioNombre: servicio });
+  if (b.avisarSolicitudes && b.cloud.numeroAviso) {
+    const texto = `Nueva cita ${s.codigo}: ${s.nombre} (${s.telefono}), ${servicio}${s.placa ? `, placa ${s.placa}` : ''}, sede ${sede}${s.fecha ? `, día ${s.fecha}` : ''}.`;
+    await enviarAviso(b.cloud.numeroAviso, texto, [s.codigo, `${s.nombre} · ${servicio} · ${sede}`]).catch(() => {});
+  }
+}
+
+export async function avisarCambioEstado(s) {
+  const b = configBot();
+  if (!b.activo) return;
+  const { sede, servicio } = describir(s);
+  if (b.modo === 'externo') return avisarExterno('solicitud.estado', { ...s, sede, servicioNombre: servicio });
+  if (s.estado === 'confirmada' && b.confirmarCliente) {
+    const tel = s.telefono.replace(/\D/g, '').replace(/^(3\d{9})$/, '57$1');
+    const texto = `Hola ${s.nombre}, tu cita en ${db().config.nombre} quedó confirmada. Código ${s.codigo}, ${servicio}${s.placa ? ` para la placa ${s.placa}` : ''}, sede ${sede}${s.fecha ? ` el ${s.fecha}` : ''}. Lleva la licencia de tránsito y el SOAT vigente.`;
+    try {
+      await enviarAviso(tel, texto, [s.nombre, `${s.codigo} · ${servicio} · ${sede}${s.fecha ? ` · ${s.fecha}` : ''}`]);
+      anotar(conversacionDe(tel, s.nombre), 'bot', texto);
+    } catch { /* el error queda en bot.ultimoError y se ve en el panel */ }
+  }
+}
+
+// ---------- Para el panel ----------
+const ocultar = (v) => (v ? `••••${String(v).slice(-4)}` : '');
+
+export function configParaPanel(req) {
+  const b = configBot();
+  return {
+    activo: b.activo, modo: b.modo, bienvenida: b.bienvenida,
+    avisarSolicitudes: b.avisarSolicitudes, confirmarCliente: b.confirmarCliente,
+    cloud: {
+      telefonoId: b.cloud.telefonoId || '', numeroAviso: b.cloud.numeroAviso || '',
+      plantilla: b.cloud.plantilla || '', idiomaPlantilla: b.cloud.idiomaPlantilla || 'es',
+      verifyToken: b.cloud.verifyToken, token: ocultar(b.cloud.token), appSecret: ocultar(b.cloud.appSecret),
+      webhook: `${urlSitio(req)}/api/whatsapp/webhook`,
+    },
+    externo: { url: b.externo.url || '', secreto: b.externo.secreto, info: `${urlSitio(req)}/api/bot/info`, solicitudes: `${urlSitio(req)}/api/bot/solicitudes` },
+    ultimaActividad: b.ultimaActividad || null,
+    ultimoError: b.ultimoError || null,
+    listo: b.modo === 'cloud' ? Boolean(b.cloud.telefonoId && b.cloud.token) : Boolean(b.externo.url),
+  };
+}
+
+export { menu, conversacionDe, anotar };

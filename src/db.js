@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { crearSemilla } from './semilla.js';
 
 const ARCHIVO = path.resolve(process.env.DB_FILE || 'datos/db.json');
-const COLECCIONES = ['usuarios', 'servicios', 'sedes', 'centros', 'preguntas', 'solicitudes', 'fotos'];
+const COLECCIONES = ['usuarios', 'servicios', 'sedes', 'centros', 'preguntas', 'solicitudes', 'fotos', 'conversaciones'];
 export const EN_NUBE = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const PREFIJO = 'cda-auto-mas/db-';
 const VERSIONES = 5;
@@ -44,7 +44,7 @@ function cargarArchivo() {
 }
 
 export function reiniciar() {
-  datos = crearSemilla();
+  datos = completar(crearSemilla());
   guardar();
 }
 

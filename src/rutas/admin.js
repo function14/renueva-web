@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { db, guardar, nuevoId } from '../db.js';
 import { hashClave, requiere, verificarClave } from '../auth.js';
 import { CATEGORIAS, ESTADOS, PAGOS, ErrorNegocio, exigir, numero, texto } from '../negocio.js';
+import { avisarCambioEstado } from '../bot.js';
 
 export const admin = Router();
 admin.use(requiere('admin'));
@@ -42,7 +43,9 @@ function coleccion(req) {
 }
 
 admin.get('/todo', (_req, res) => {
-  const { usuarios, fotos, ...resto } = db();
+  const { usuarios, fotos, conversaciones, ...resto } = db();
+  const { bot, ...config } = resto.config;
+  resto.config = config;
   res.json(resto);
 });
 
@@ -64,7 +67,8 @@ admin.put('/config', (req, res) => {
   if (b.soat) c.soat = { texto: texto(b.soat.texto, 300), enlace: enlace(b.soat.enlace) };
   exigir(c.nombre, 'El nombre del negocio no puede quedar vacío.');
   guardar();
-  res.json(c);
+  const { bot, ...sinBot } = c;
+  res.json(sinBot);
 });
 
 // Foto ya comprimida en el navegador (JPEG o WebP, máx. ~1 MB). Devuelve la dirección para usarla en una sede.
@@ -87,11 +91,13 @@ admin.post('/:coleccion', (req, res) => {
   res.status(201).json(registro);
 });
 
-admin.put('/solicitudes/:id', (req, res) => {
+admin.put('/solicitudes/:id', async (req, res) => {
   const s = db().solicitudes.find((x) => x.id === req.params.id);
   exigir(s, 'Esa solicitud ya no existe.');
+  const antes = s.estado;
   if (ESTADOS.includes(req.body?.estado)) s.estado = req.body.estado;
   if ('nota' in (req.body || {})) s.nota = texto(req.body.nota, 300);
+  if (s.estado !== antes) await avisarCambioEstado(s);
   guardar();
   res.json(s);
 });

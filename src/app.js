@@ -7,6 +7,7 @@ import { ErrorNegocio } from './negocio.js';
 import { publico } from './rutas/publico.js';
 import { sesion } from './rutas/sesion.js';
 import { admin } from './rutas/admin.js';
+import { whatsapp, botApi, adminBot } from './rutas/bot.js';
 
 const PUBLICO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -15,7 +16,7 @@ export function crearApp() {
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   // Las fotos subidas desde el panel llegan como imagen comprimida dentro del JSON.
-  app.use(express.json({ limit: '3mb' }));
+  app.use(express.json({ limit: '3mb', verify: (req, _res, buf) => { if (req.url.startsWith('/api/whatsapp')) req.cuerpoCrudo = buf; } }));
 
   // En Vercel los datos viven en la nube: se trae la versión más reciente antes de atender
   // y no se responde hasta que lo guardado haya subido.
@@ -32,6 +33,9 @@ export function crearApp() {
 
   app.use('/api', publico);
   app.use('/api/sesion', sesion);
+  app.use('/api/whatsapp', whatsapp);
+  app.use('/api/bot', botApi);
+  app.use('/api/admin/bot', adminBot);
   app.use('/api/admin', admin);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
 

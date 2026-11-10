@@ -19,6 +19,7 @@ const mapa = (lugar) => lugar.lat != null
 let sitio;
 let ubicacion = null;           // { lat, lng } del visitante, si la compartió
 let filtroCat = '';
+let verTodasSedes = false;
 
 function pintarTodo() {
   const c = sitio.config;
@@ -47,6 +48,7 @@ function pintarTodo() {
 }
 
 // ---------- Servicios ----------
+const CELULAR = matchMedia('(max-width: 600px)');
 const ICONOS = {
   tecnomecanica: '<svg viewBox="0 0 24 24"><path d="M5 16l1.5-5.2A2 2 0 0 1 8.4 9.3h7.2a2 2 0 0 1 1.9 1.5L19 16"/><path d="M3.5 16h17v3a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-10v1a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M9 5.5l2 2 4-4"/></svg>',
   peritaje: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/><path d="M7.5 10.5l2 2 3.5-3.5"/></svg>',
@@ -64,7 +66,7 @@ function pintarServicios() {
       <span class="servicio-icono" aria-hidden="true">${ICONOS[s.id] || ICONOS.tecnomecanica}</span>
       <h3>${esc(s.nombre)}</h3>
       <p class="servicio-resumen">${esc(s.resumen)}</p>
-      <ul>${s.incluye.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <details class="servicio-incluye"${CELULAR.matches ? '' : ' open'}><summary>Qué incluye</summary><ul>${s.incluye.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>
       <p class="servicio-precio">${precio}</p>
     </article>`;
   }).join('');
@@ -229,8 +231,20 @@ function pintarSedes() {
       </div>
     </li>`).join('') || '<li class="sin-sedes">No hay sedes para ese tipo de vehículo.</li>';
   for (const a of $$('[data-sede]')) a.onclick = () => elegirEnAgenda({ sedeId: a.dataset.sede });
+  const ver = $('#ver-sedes');
+  const ocultas = Math.max(0, lista.length - 4);
+  $('#lista-sedes').classList.toggle('recortada', ocultas > 0 && !verTodasSedes);
+  ver.hidden = ocultas === 0;
+  ver.querySelector('span').textContent = verTodasSedes ? t('Ver menos sedes') : t('Ver las {n} sedes', { n: lista.length });
+  ver.setAttribute('aria-expanded', String(verTodasSedes));
   document.dispatchEvent(new CustomEvent('sedes-pintadas'));
 }
+
+$('#ver-sedes').addEventListener('click', () => {
+  verTodasSedes = !verTodasSedes;
+  pintarSedes();
+  if (!verTodasSedes) $('#sedes').scrollIntoView({ block: 'start' });
+});
 
 for (const b of $$('#filtro-sedes button')) {
   b.addEventListener('click', () => {
