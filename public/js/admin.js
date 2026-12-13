@@ -265,6 +265,14 @@ function centros() {
 // ---------- Escuelas de conducción ----------
 function formEscuela(e = { categorias: ['A2', 'B1', 'C1'], visible: true }) {
   return `<form data-coleccion="escuelas" data-registro="${e.id || ''}">
+    <div class="foto-campo">
+      <img src="${v(e.foto) || '/favicon.svg'}" alt="" data-vista-foto>
+      <div class="campo">Foto <small>(opcional)</small>
+        <input type="file" accept="image/*" data-subir-foto>
+        <input type="hidden" name="foto" value="${v(e.foto)}">
+        <small>Se reduce sola antes de subirla. Mejor horizontal.</small>
+      </div>
+    </div>
     <div class="rejilla">
       <label class="campo">Nombre de la escuela<input name="nombre" value="${v(e.nombre)}" required></label>
       <label class="campo">Ciudad<input name="ciudad" value="${v(e.ciudad)}"></label>
@@ -415,7 +423,7 @@ async function subirFoto(input) {
     const { url } = await api('/admin/fotos', { method: 'POST', body: { datos: lienzo.toDataURL('image/jpeg', 0.82) } });
     form.querySelector('[name=foto]').value = url;
     form.querySelector('[data-vista-foto]').src = url;
-    avisar('Foto lista. Ahora pulsa «Guardar» para dejarla en la sede.');
+    avisar('Foto lista. Ahora pulsa «Guardar» para dejarla.');
   } catch (err) {
     avisar(err.message || 'No se pudo leer la foto.', true);
   }

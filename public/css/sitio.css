@@ -158,8 +158,9 @@ html[lang='es-CO'] .idioma-boton [data-lang='es'], html[lang='en'] .idioma-boton
 .heroe-aurora {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(60% 45% at 22% 0%, rgba(255, 106, 51, 0.5), transparent 70%),
-    radial-gradient(55% 40% at 82% 4%, rgba(18, 103, 196, 0.4), transparent 70%),
+    radial-gradient(45% 40% at 14% 0%, rgba(95, 174, 63, 0.30), transparent 70%),
+    radial-gradient(40% 38% at 46% -6%, rgba(20, 163, 181, 0.28), transparent 70%),
+    radial-gradient(45% 40% at 86% 2%, rgba(240, 122, 29, 0.24), transparent 70%),
     radial-gradient(70% 35% at 50% 100%, rgba(18, 103, 196, 0.1), transparent 70%);
 }
 .heroe-cabeza { min-height: calc(2em * 1.02 + 1.7rem); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; font-size: clamp(2.5rem, 1rem + 3.6vw, 4.5rem); }
@@ -737,7 +738,7 @@ main { position: relative; z-index: 1; }
 .carrusel-tabs button, .heroe-partes button, .filtro button, .precio-tabs button, .opciones span { transition: background-color 250ms, color 250ms, transform 300ms var(--facil), box-shadow 250ms; }
 .carrusel-tabs button:active, .heroe-partes button:active, .filtro button:active, .precio-tabs button:active { transform: scale(0.95); }
 /* Barra de progreso de lectura */
-.progreso { position: fixed; left: 0; right: 0; top: 0; z-index: 1100; height: 3px; background: var(--naranja); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.progreso { position: fixed; left: 0; right: 0; top: 0; z-index: 1100; height: 3px; background: var(--grad-logo); transform: scaleX(0); transform-origin: left; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .boton-flecha { transition: none; }
 }
@@ -816,4 +817,59 @@ main { position: relative; z-index: 1; }
   .sede-ficha { font-size: 0.75rem; }
   .escuelas-rejilla { grid-template-columns: 1fr; gap: 10px; }
   .escuela { padding: 18px; }
+}
+
+/* ---------- renueva.com: fotos, colores del logo y animaciones ---------- */
+:root { --grad-logo: linear-gradient(90deg, #5fae3f 0%, #14a3b5 45%, #1267c4 100%); --suave-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+/* Cada servicio con un color del logo */
+.servicio-tecnomecanica { --color: #1267c4; }
+.servicio-crc { --color: #14a3b5; }
+.servicio-curso { --color: #f07a1d; }
+.servicio-soat { --color: #5fae3f; }
+.servicio { padding-top: 0; overflow: hidden; }
+.servicio-icono { background: color-mix(in srgb, var(--color, var(--naranja)) 14%, transparent); color: var(--color, var(--naranja)); margin-top: -46px; position: relative; z-index: 1; box-shadow: 0 0 0 5px var(--tarjeta); background-color: var(--tarjeta); }
+.servicio-icono::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--color, var(--naranja)) 16%, transparent); }
+.servicio-icono svg { position: relative; }
+.servicio-foto { margin: 0 -24px 0; aspect-ratio: 16 / 10; overflow: hidden; background: var(--tarjeta-2); }
+.servicio-foto img, .escuela-foto img, .paso-foto img, .crc-fotos img, .sede-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.servicio-precio { color: var(--color, var(--naranja)); }
+.servicio::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--color, var(--naranja)); transform: scaleX(0); transform-origin: left; transition: transform 600ms var(--suave-ease); }
+.servicio:hover::after { transform: scaleX(1); }
+.servicio { position: relative; }
+/* Escuelas con foto */
+.escuela { padding: 0; overflow: hidden; gap: 0; }
+.escuela-foto { margin: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--tarjeta-2); }
+.escuela-cuerpo { display: grid; gap: 10px; padding: 22px 24px 24px; }
+/* Fotos del examen médico */
+.crc-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 4px; }
+.crc-fotos figure { margin: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--tarjeta-2); }
+/* Etiquetas y detalles con los colores del logo */
+.centro.primero .centro-num { background: #14a3b5; color: #fff; }
+.crc-incluye li { background: color-mix(in srgb, #14a3b5 12%, transparent); color: #0d7f8e; }
+[data-tema='oscuro'] .crc-incluye li { color: #6fd6e3; }
+.cinta { background: var(--grad-logo); }
+.boton-naranja, .boton-principal { background-image: linear-gradient(135deg, #1f80e0, #0d58ad); }
+.sec-titulo h2::after, .crc-texto h2::after, .agendar-texto h2::after { content: ''; display: block; width: 72px; height: 5px; border-radius: 99px; margin-top: 18px; background: var(--grad-logo); transform-origin: left; }
+.sede-ficha { background: var(--grad-logo); }
+
+/* Animación de las fotos: entran destapándose y con un leve acercamiento */
+.foto-rv { overflow: hidden; }
+.foto-rv img { transition: transform 1200ms var(--suave-ease), clip-path 1000ms var(--suave-ease), filter 900ms ease; }
+.rv .foto-rv img, .rv.foto-rv img { clip-path: inset(0 0 100% 0); transform: scale(1.18); filter: saturate(0.6); transition-delay: calc(var(--rv-d, 0ms) + 120ms); }
+.rv.visto .foto-rv img, .rv.visto.foto-rv img { clip-path: inset(0 0 0 0); transform: scale(1); filter: none; }
+.rv.desde-arriba .foto-rv img, .rv.desde-arriba.foto-rv img { clip-path: inset(100% 0 0 0); }
+.servicio:hover .servicio-foto img, .escuela:hover .escuela-foto img, .paso:hover .paso-foto img, .sede:hover .sede-foto img, .crc-fotos figure:hover img { transform: scale(1.06); transition-delay: 0ms; }
+.rv-titulo h2::after, .rv-titulo::after { transform: scaleX(0); transition: transform 900ms var(--suave-ease) 300ms; }
+.rv-titulo.visto::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  .foto-rv img, .rv .foto-rv img { clip-path: none !important; transform: none !important; filter: none !important; transition: none !important; }
+  .rv-titulo::after { transform: none !important; }
+}
+@media (max-width: 600px) {
+  .servicio { display: flex; flex-direction: column; gap: 10px; padding: 0 18px 18px; }
+  .servicio-foto { margin: 0 -18px; aspect-ratio: 16 / 7; }
+  .servicio h3 { text-align: left; align-self: auto; }
+  .servicio-icono { grid-row: auto; margin-top: -36px; }
+  .crc-fotos { grid-template-columns: 1fr 1fr; }
+  .escuela-cuerpo { padding: 18px; }
 }

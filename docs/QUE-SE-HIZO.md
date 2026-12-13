@@ -112,7 +112,8 @@ bash publicar.sh     # publica en Vercel (pide la sesión de Vercel iniciada)
 ## 4. Imágenes y créditos
 
 - **Logo de renueva.com:** imagen que mandó el cliente (fondo quitado y versión en blanco para el modo oscuro, hechas por CENFIA).
-- Los Excel no traen fotos: los CDA salen con una ficha de color; se les puede subir foto desde el panel.
+- **Fotos de referencia** (public/img/fotos, 13-dic-2026): los Excel no traen fotos, así que se usaron fotos de uso libre de Wikimedia Commons y Flickr (revisión técnica, examen de visión, clases de conducción y calles de Bogotá), con crédito en el pie de la página: Roman Zázvorka, Jorgebarrios, AJH1975, Tal Glick, Issa not y Felipe Restrepo Acosta (CC BY-SA), y Tony Webster, Eric, robertpaulyoung y Reg Natarajan (CC BY 2.0). No son fotos de los aliados: cuando el cliente mande las reales se cambian desde el panel (CDA y escuelas).
+- La página abre en **modo claro**; el visitante puede pasar a oscuro con el botón de la luna.
 - **Foto del carro:** «2020 Renault Logan Intens (Colombia) side view», de Autosdeprimera, licencia CC BY 3.0, Wikimedia Commons; fondo recortado por CENFIA. El crédito está en el pie de la página.
 - **Logos de pago:** PSE (pse.com.co), Visa y Mastercard (Wikimedia Commons), Addi (co.addi.com), Sistecrédito (su app oficial). Son marcas de sus dueños.
 - **Mapas:** © OpenStreetMap y © Esri (atribución en el mapa).

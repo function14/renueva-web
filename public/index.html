@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es-CO" data-tema="oscuro">
+<html lang="es-CO" data-tema="claro">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/css/sitio.css">
   <script>
     // Tema guardado (oscuro por defecto) antes de pintar, para que no parpadee.
-    document.documentElement.dataset.tema = localStorage.getItem('tema') || 'oscuro';
+    document.documentElement.dataset.tema = localStorage.getItem('tema') || 'claro';
     document.documentElement.classList.add('js');
   </script>
 </head>
@@ -198,6 +198,10 @@
         <div class="crc-texto">
           <h2 id="t-crc">Examen médico para tu licencia</h2>
           <p id="crc-intro">El certificado de aptitud física, mental y de coordinación que pide el tránsito para sacar o renovar la licencia se hace en un CRC (Centro de Reconocimiento de Conductores). Estos son nuestros centros aliados: en el mapa ves los más cercanos a ti.</p>
+          <div class="crc-fotos">
+            <figure class="foto-rv"><img src="/img/fotos/crc-foroptero.webp" alt="Equipo para el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
+            <figure class="foto-rv"><img src="/img/fotos/crc-examen.webp" alt="Persona haciendo el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
+          </div>
           <ul class="crc-incluye" id="crc-incluye"></ul>
           <div class="crc-buscar">
             <label class="campo">Buscar cerca de
@@ -235,15 +239,15 @@
       <div class="pasos-caja">
         <ol class="pasos-lista">
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto paso-dibujo" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="10" y="20" width="44" height="22" rx="4"/><path d="M18 31h28"/><path d="M42 48l8 8"/><circle cx="38" cy="44" r="7"/></svg></div>
+            <div class="paso-foto foto-rv"><img src="/img/fotos/soat-bogota.webp" alt="Semáforos en una calle de Bogotá" width="1100" height="688" loading="lazy" decoding="async"></div>
             <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">1</span><h3>Consulta tu placa</h3><p>Mira cuándo vence tu revisión y cuánto cuesta, en segundos.</p><a href="#placa">Consultar ahora</a></div>
           </li>
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto paso-dibujo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 56s-16-15-16-28a16 16 0 0 1 32 0c0 13-16 28-16 28z"/><circle cx="32" cy="28" r="6"/></svg></div>
+            <div class="paso-foto foto-rv"><img src="/img/fotos/cda-linea.webp" alt="Línea de revisión técnico-mecánica con un carro en inspección" width="1100" height="688" loading="lazy" decoding="async"></div>
             <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">2</span><h3>Elige tu centro</h3><p>El CDA, el centro médico o la escuela que te quede más cerca.</p><a href="#sedes">Ver CDA aliados</a></div>
           </li>
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto paso-dibujo" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="12" y="14" width="40" height="40" rx="5"/><path d="M12 26h40M22 8v12M42 8v12"/><path d="M23 40l6 6 12-12"/></svg></div>
+            <div class="paso-foto foto-rv"><img src="/img/fotos/crc-examen.webp" alt="Examen de visión en un centro de reconocimiento" width="1100" height="688" loading="lazy" decoding="async"></div>
             <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">3</span><h3>Agenda y llega</h3><p>Déjanos tus datos y te confirmamos la hora por WhatsApp.</p><a href="#agendar">Agendar cita</a></div>
           </li>
         </ol>
@@ -348,7 +352,7 @@
     </div>
     <div class="pie-legal">
       <p><span data-c="nombre">renueva.com</span> · <span data-c="region">Bogotá y la Sabana</span> · <span>Hecho por CENFIA</span></p>
-      <p class="credito-foto">Foto del carro: «2020 Renault Logan Intens (Colombia) side view», de Autosdeprimera (fondo recortado por CENFIA), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, vía <a href="https://commons.wikimedia.org/wiki/File:2020_Renault_Logan_Intens_(Colombia)_side_view.png" target="_blank" rel="noopener">Wikimedia Commons</a>. Visa, Mastercard, PSE, Addi y Sistecrédito son marcas de sus dueños.</p>
+      <p class="credito-foto">Foto del carro: «2020 Renault Logan Intens (Colombia) side view», de Autosdeprimera (fondo recortado por CENFIA), <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, vía <a href="https://commons.wikimedia.org/wiki/File:2020_Renault_Logan_Intens_(Colombia)_side_view.png" target="_blank" rel="noopener">Wikimedia Commons</a>. Fotos de servicios, CDA, examen médico y escuelas: Roman Zázvorka, Jorgebarrios, AJH1975 (CC BY-SA 3.0/4.0), Tal Glick, Issa not, Felipe Restrepo Acosta (CC BY-SA 4.0), Tony Webster, Eric, robertpaulyoung, Reg Natarajan (CC BY 2.0), vía <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> y Flickr; son fotos de referencia, no de los aliados. Visa, Mastercard, PSE, Addi y Sistecrédito son marcas de sus dueños.</p>
       <a href="#inicio">Volver arriba</a>
     </div>
   </footer>

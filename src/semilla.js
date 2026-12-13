@@ -5,7 +5,7 @@
 import { hashClave } from './auth.js';
 
 // Cambia este número cuando la semilla cambie de forma que los datos guardados deban rehacerse (ver db.js).
-export const VERSION_DATOS = 2;
+export const VERSION_DATOS = 3;
 
 const id = (() => { let n = 0; return (p) => `${p}${(++n).toString(36).padStart(3, '0')}`; })();
 const TODAS = ['moto', 'liviano', 'pesado'];
@@ -75,10 +75,10 @@ export function crearSemilla() {
 
     // CDA aliados (Excel «CENTROS DIAGNOSTICO AUTOMOTRIZ»). Todos atienden motos, livianos y pesados.
     sedes: [
-      { id: id('s'), nombre: 'CDA Inteco', zona: 'Fontibón', direccion: 'Calle 17 # 115-55, Bogotá', categorias: TODAS, lat: 4.6795, lng: -74.1545, foto: '', telefono: '3168326535', visible: true },
-      { id: id('s'), nombre: 'CDA 37', zona: 'Puente Aranda', direccion: 'Calle 12A # 36-61, Bogotá', categorias: TODAS, lat: 4.6160, lng: -74.0975, foto: '', telefono: '3168326535', visible: true },
-      { id: id('s'), nombre: 'CDA Unimilenio', zona: 'Santa Fe', direccion: 'Carrera 7 # 27-75, Bogotá', categorias: TODAS, lat: 4.6158, lng: -74.0688, foto: '', telefono: '3168326535', visible: true },
-      { id: id('s'), nombre: 'CDA Tecnosabana', zona: 'Sabana (Cota)', direccion: 'Calle 80, Autopista Medellín, Cota', categorias: TODAS, lat: 4.7290, lng: -74.1580, foto: '', telefono: '3168326535', visible: true },
+      { id: id('s'), nombre: 'CDA Inteco', zona: 'Fontibón', direccion: 'Calle 17 # 115-55, Bogotá', categorias: TODAS, lat: 4.6795, lng: -74.1545, foto: '/img/fotos/cda-frenos.webp', telefono: '3168326535', visible: true },
+      { id: id('s'), nombre: 'CDA 37', zona: 'Puente Aranda', direccion: 'Calle 12A # 36-61, Bogotá', categorias: TODAS, lat: 4.6160, lng: -74.0975, foto: '/img/fotos/cda-linea.webp', telefono: '3168326535', visible: true },
+      { id: id('s'), nombre: 'CDA Unimilenio', zona: 'Santa Fe', direccion: 'Carrera 7 # 27-75, Bogotá', categorias: TODAS, lat: 4.6158, lng: -74.0688, foto: '/img/fotos/cda-rodillos.webp', telefono: '3168326535', visible: true },
+      { id: id('s'), nombre: 'CDA Tecnosabana', zona: 'Sabana (Cota)', direccion: 'Calle 80, Autopista Medellín, Cota', categorias: TODAS, lat: 4.7290, lng: -74.1580, foto: '/img/fotos/cda-sala.webp', telefono: '3168326535', visible: true },
     ],
 
     // Centros de reconocimiento de conductores aliados (Excel «CENTROS MEDICOS»).
@@ -93,9 +93,9 @@ export function crearSemilla() {
 
     // Escuelas de conducción aliadas (Excel «CENTROS DE ENSEÑANZAS»).
     escuelas: [
-      { id: id('e'), nombre: 'R y R', ciudad: 'Bogotá', direccion: 'Carrera 98 # 23H-26, Bogotá', categorias: ['A2', 'B1', 'C1'], telefono: '', lat: 4.6760, lng: -74.1395, visible: true },
-      { id: id('e'), nombre: 'Ruta 72', ciudad: 'Bogotá', direccion: 'Calle 72A # 86-69, Centro Empresarial Punto 72, local 3, Bogotá', categorias: ['A2', 'B1', 'C1'], telefono: '', lat: 4.7030, lng: -74.1080, visible: true },
-      { id: id('e'), nombre: 'Capital de Conductores', ciudad: 'Bogotá', direccion: 'Avenida Caracas # 63-91, Bogotá', categorias: ['A2', 'B1', 'C1'], telefono: '', lat: 4.6478, lng: -74.0665, visible: true },
+      { id: id('e'), nombre: 'R y R', foto: '/img/fotos/curso-volante.webp', ciudad: 'Bogotá', direccion: 'Carrera 98 # 23H-26, Bogotá', categorias: ['A2', 'B1', 'C1'], telefono: '', lat: 4.6760, lng: -74.1395, visible: true },
+      { id: id('e'), nombre: 'Ruta 72', foto: '/img/fotos/curso-bogota.webp', ciudad: 'Bogotá', direccion: 'Calle 72A # 86-69, Centro Empresarial Punto 72, local 3, Bogotá', categorias: ['A2', 'B1', 'C1'], telefono: '', lat: 4.7030, lng: -74.1080, visible: true },
+      { id: id('e'), nombre: 'Capital de Conductores', foto: '/img/fotos/curso-pista.webp', ciudad: 'Bogotá', direccion: 'Avenida Caracas # 63-91, Bogotá', categorias: ['A2', 'B1', 'C1'], telefono: '', lat: 4.6478, lng: -74.0665, visible: true },
     ],
 
     preguntas: [

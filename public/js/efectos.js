@@ -179,6 +179,8 @@ function animaciones() {
   revelar('.crc-incluye li, .precio-lista li', { y: 20, cascada: true });
   revelar('.pie-marca, .pie-fila', { y: 40 });
   revelar('.sede', { y: 50, cascada: true });
+  revelar('.escuela', { y: 50, cascada: true });
+  revelar('.crc-fotos figure', { y: 30, cascada: true });
 }
 
 // Barra de progreso de lectura arriba de la página.
@@ -222,3 +224,4 @@ if (document.querySelector('#lista-servicios .servicio')) arrancar();
 else document.addEventListener('sitio-listo', arrancar, { once: true });
 // Las sedes se vuelven a pintar al filtrar u ordenar: las nuevas tarjetas también aparecen.
 document.addEventListener('sedes-pintadas', () => { if (observador) revelar('.sede', { y: 50, cascada: true }); });
+document.addEventListener('escuelas-pintadas', () => { if (observador) revelar('.escuela', { y: 50, cascada: true }); });

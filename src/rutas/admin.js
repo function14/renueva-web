@@ -33,7 +33,7 @@ const LIMPIAR = {
     lat: coordenada(b.lat, -5, 15), lng: coordenada(b.lng, -82, -66), visible: bool(b.visible),
   }),
   escuelas: (b) => ({
-    nombre: texto(b.nombre, 80), ciudad: texto(b.ciudad, 60), direccion: texto(b.direccion, 160), telefono: texto(b.telefono, 30),
+    nombre: texto(b.nombre, 80), ciudad: texto(b.ciudad, 60), direccion: texto(b.direccion, 160), telefono: texto(b.telefono, 30), foto: enlace(b.foto),
     categorias: (Array.isArray(b.categorias) ? b.categorias : String(b.categorias || '').split(/[\s,;]+/)).map((c) => texto(c, 4).toUpperCase()).filter((c) => /^[ABC][1-3]$/.test(c)).slice(0, 9),
     lat: coordenada(b.lat, -5, 15), lng: coordenada(b.lng, -82, -66), visible: bool(b.visible),
   }),
