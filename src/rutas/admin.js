@@ -18,7 +18,7 @@ const LIMPIAR = {
   servicios: (b) => ({
     nombre: texto(b.nombre, 80), corto: texto(b.corto, 30), resumen: texto(b.resumen, 300), incluye: lista(b.incluye),
     precios: (Array.isArray(b.precios) ? b.precios : []).slice(0, 6).map((p) => ({
-      categoria: CATEGORIAS.includes(p.categoria) ? p.categoria : 'liviano', etiqueta: texto(p.etiqueta, 40), valor: Math.max(0, Math.round(numero(p.valor) ?? 0)),
+      categoria: texto(p.categoria, 20).replace(/[^\w-]/g, '') || 'liviano', etiqueta: texto(p.etiqueta, 40), valor: Math.max(0, Math.round(numero(p.valor) ?? 0)),
     })).filter((p) => p.etiqueta && p.valor),
     visible: bool(b.visible), orden: numero(b.orden) ?? 0,
   }),
@@ -29,11 +29,17 @@ const LIMPIAR = {
   }),
   centros: (b) => ({
     nombre: texto(b.nombre, 80), direccion: texto(b.direccion, 160), telefono: texto(b.telefono, 30), nota: texto(b.nota, 200),
+    sencillo: Math.max(0, Math.round(numero(b.sencillo) ?? 0)), combo: Math.max(0, Math.round(numero(b.combo) ?? 0)),
+    lat: coordenada(b.lat, -5, 15), lng: coordenada(b.lng, -82, -66), visible: bool(b.visible),
+  }),
+  escuelas: (b) => ({
+    nombre: texto(b.nombre, 80), ciudad: texto(b.ciudad, 60), direccion: texto(b.direccion, 160), telefono: texto(b.telefono, 30),
+    categorias: (Array.isArray(b.categorias) ? b.categorias : String(b.categorias || '').split(/[\s,;]+/)).map((c) => texto(c, 4).toUpperCase()).filter((c) => /^[ABC][1-3]$/.test(c)).slice(0, 9),
     lat: coordenada(b.lat, -5, 15), lng: coordenada(b.lng, -82, -66), visible: bool(b.visible),
   }),
   preguntas: (b) => ({ pregunta: texto(b.pregunta, 160), respuesta: texto(b.respuesta, 800), visible: bool(b.visible), orden: numero(b.orden) ?? 0 }),
 };
-const OBLIGATORIO = { servicios: 'nombre', sedes: 'nombre', centros: 'nombre', preguntas: 'pregunta' };
+const OBLIGATORIO = { servicios: 'nombre', sedes: 'nombre', centros: 'nombre', escuelas: 'nombre', preguntas: 'pregunta' };
 
 function coleccion(req) {
   const nombre = req.params.coleccion;
@@ -42,7 +48,7 @@ function coleccion(req) {
 }
 
 admin.get('/todo', (_req, res) => {
-  const { usuarios, fotos, conversaciones, ...resto } = db();
+  const { usuarios, fotos, conversaciones, sesiones, bloqueos, ...resto } = db();
   const { bot, ...config } = resto.config;
   resto.config = config;
   res.json(resto);

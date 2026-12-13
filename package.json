@@ -1,7 +1,7 @@
 {
-  "name": "cda-auto-mas-web",
+  "name": "renueva-web",
   "version": "1.0.0",
-  "description": "Web de CDA Auto Más (tecnomecánica, peritajes, SOAT, CRC, pagos en línea y a cuotas) con panel de administrador.",
+  "description": "Web de renueva.com (tecnomecánica en CDA aliados, examen médico CRC, cursos de conducción, SOAT y pagos) con panel CRM.",
   "type": "module",
   "main": "src/index.js",
   "scripts": {

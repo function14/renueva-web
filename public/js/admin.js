@@ -8,7 +8,9 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pesos = (n) => '$' + Math.round(n).toLocaleString('es-CO');
 const CATS = { moto: 'Moto', liviano: 'Carro', pesado: 'Pesado' };
-const PAGOS = { enLinea: 'Pago en línea', sistecredito: 'Sistecrédito', addi: 'Addi', enSede: 'En la sede' };
+const PAGOS = { enLinea: 'Pago en línea', sistecredito: 'Sistecrédito', addi: 'Addi', enSede: 'En el centro' };
+// Tipos de precio: vehículos (tecnomecánica) y examen médico (sencillo o combo).
+const TIPOS_PRECIO = { ...CATS, sencillo: 'Sencillo', combo: 'Combo' };
 
 let datos;          // contenido de la página (solo administradores)
 let base;           // usuario conectado y nombres de servicios y sedes
@@ -107,7 +109,7 @@ function pintar() {
     vista().catch((err) => { contenido.innerHTML = `<p class="vacio">${esc(err.message)}</p>`; });
     return;
   }
-  const vistas = { textos, servicios, sedes, centros, pagos, preguntas, cuenta };
+  const vistas = { textos, servicios, sedes, centros, escuelas, pagos, preguntas, cuenta };
   // Los <details> abiertos se conservan al volver a pintar después de guardar.
   const abiertos = $$('details[open]', contenido).map((d) => d.dataset.id);
   contenido.innerHTML = vistas[pestana]();
@@ -148,7 +150,7 @@ function textos() {
 // ---------- Servicios ----------
 function precioFila(p = {}) {
   return `<div class="precios-fila">
-    <label class="campo">Tipo<select name="p-categoria">${Object.entries(CATS).map(([k, n]) => `<option value="${k}"${p.categoria === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="campo">Tipo<select name="p-categoria">${Object.entries(TIPOS_PRECIO).map(([k, n]) => `<option value="${k}"${p.categoria === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="campo">Nombre que se muestra<input name="p-etiqueta" value="${v(p.etiqueta)}" placeholder="Carro particular"></label>
     <label class="campo">Precio (pesos)<input name="p-valor" type="number" min="0" step="1000" value="${v(p.valor)}"></label>
     <button type="button" class="boton boton-peligro" data-quitar-precio>Quitar</button>
@@ -180,48 +182,48 @@ function servicios() {
       </details>`).join('')}</div>`;
 }
 
-// ---------- Sedes ----------
+// ---------- CDA aliados (en los datos se llaman «sedes») ----------
 function formSede(s = { categorias: ['moto', 'liviano'], visible: true }) {
   return `<form data-coleccion="sedes" data-registro="${s.id || ''}">
     <div class="foto-campo">
       <img src="${v(s.foto) || '/favicon.svg'}" alt="" data-vista-foto>
-      <div class="campo">Foto de la fachada
+      <div class="campo">Foto de la fachada <small>(opcional)</small>
         <input type="file" accept="image/*" data-subir-foto>
         <input type="hidden" name="foto" value="${v(s.foto)}">
         <small>Se reduce sola antes de subirla. Mejor horizontal.</small>
       </div>
     </div>
     <div class="rejilla">
-      <label class="campo">Nombre de la sede<input name="nombre" value="${v(s.nombre)}" required></label>
-      <label class="campo">Zona <small>(ej. Bogotá norte)</small><input name="zona" value="${v(s.zona)}"></label>
+      <label class="campo">Nombre del CDA<input name="nombre" value="${v(s.nombre)}" required></label>
+      <label class="campo">Zona <small>(ej. Fontibón)</small><input name="zona" value="${v(s.zona)}"></label>
       <label class="campo ancho">Dirección<input name="direccion" value="${v(s.direccion)}"></label>
-      <label class="campo">Teléfono de la sede<input name="telefono" value="${v(s.telefono)}"></label>
+      <label class="campo">Teléfono<input name="telefono" value="${v(s.telefono)}"></label>
       <div class="campo">Vehículos que atiende
         <div class="acciones">${Object.entries(CATS).map(([k, n]) => `<label class="casilla"><input type="checkbox" name="categorias" value="${k}"${checked(s.categorias?.includes(k))}> ${n}</label>`).join('')}</div>
       </div>
       <label class="campo">Latitud<input name="lat" value="${v(s.lat)}" inputmode="decimal" placeholder="4.6560"></label>
       <label class="campo">Longitud<input name="lng" value="${v(s.lng)}" inputmode="decimal" placeholder="-74.0745"></label>
-      <p class="nota-ayuda ancho">Para la ubicación: abre Google Maps, haz clic derecho sobre la sede y copia los dos números que aparecen arriba (el primero es la latitud y el segundo la longitud). Con eso la página calcula la sede más cercana.</p>
+      <p class="nota-ayuda ancho">Para la ubicación: abre Google Maps, haz clic derecho sobre el lugar y copia los dos números que aparecen arriba (el primero es la latitud y el segundo la longitud). Con eso la página calcula el más cercano.</p>
     </div>
     <div class="acciones">
       <label class="casilla"><input type="checkbox" name="visible"${checked(s.visible)}> Mostrar en la página</label>
     </div>
     <div class="acciones">
-      <button class="boton" type="submit">${s.id ? 'Guardar sede' : 'Crear sede'}</button>
-      ${s.id ? `<button type="button" class="boton boton-peligro" data-borrar="sedes" data-nombre="${v(s.nombre)}">Eliminar sede</button>` : ''}
+      <button class="boton" type="submit">${s.id ? 'Guardar CDA' : 'Crear CDA'}</button>
+      ${s.id ? `<button type="button" class="boton boton-peligro" data-borrar="sedes" data-nombre="${v(s.nombre)}">Eliminar CDA</button>` : ''}
     </div>
   </form>`;
 }
 
 function sedes() {
-  return `${cabeza('Sedes', 'Las sedes salen en la lista con su foto, en el formulario para agendar y en el cálculo de la sede más cercana.')}
+  return `${cabeza('CDA aliados', 'Los centros de diagnóstico donde se hace la tecnomecánica: salen en la lista, en el mapa, en el formulario para agendar y en el cálculo del más cercano.')}
     <div class="items">${datos.sedes.map((s) => `
       <details class="item" data-id="${s.id}">
         <summary><img class="item-miniatura" src="${v(s.foto) || '/favicon.svg'}" alt=""><span><span class="item-titulo">${esc(s.nombre)}</span><br><span class="item-sub">${esc(s.direccion)}</span></span>
           <span class="item-estado${s.visible ? '' : ' oculta'}">${s.visible ? s.categorias.map((c) => CATS[c]).join(' · ') : 'Oculta'}</span></summary>
         ${formSede(s)}
       </details>`).join('')}
-      <details class="item" data-id="nueva-sede"><summary><span></span><span class="item-titulo">+ Agregar una sede</span><span></span></summary>${formSede()}</details>
+      <details class="item" data-id="nueva-sede"><summary><span></span><span class="item-titulo">+ Agregar un CDA</span><span></span></summary>${formSede()}</details>
     </div>`;
 }
 
@@ -232,6 +234,8 @@ function formCentro(c = { visible: true }) {
       <label class="campo">Nombre del centro<input name="nombre" value="${v(c.nombre)}" required></label>
       <label class="campo">Teléfono<input name="telefono" value="${v(c.telefono)}"></label>
       <label class="campo ancho">Dirección<input name="direccion" value="${v(c.direccion)}"></label>
+      <label class="campo">Valor examen sencillo<input name="sencillo" type="number" min="0" step="1000" value="${v(c.sencillo)}"></label>
+      <label class="campo">Valor combo<input name="combo" type="number" min="0" step="1000" value="${v(c.combo)}"></label>
       <label class="campo ancho">Nota para el cliente <small>(ej. qué llevar, horario)</small><input name="nota" value="${v(c.nota)}"></label>
       <label class="campo">Latitud<input name="lat" value="${v(c.lat)}" inputmode="decimal"></label>
       <label class="campo">Longitud<input name="lng" value="${v(c.lng)}" inputmode="decimal"></label>
@@ -246,15 +250,49 @@ function formCentro(c = { visible: true }) {
 
 function centros() {
   const ejemplos = datos.centros.some((c) => /ejemplo/i.test(c.nombre));
-  return `${cabeza('CRC cercanos', 'Los Centros de Reconocimiento de Conductores (CRC) que se muestran en el mapa. La página muestra los tres más cercanos a la persona o a la sede que elija.')}
+  return `${cabeza('Centros médicos (CRC)', 'Los centros de reconocimiento de conductores aliados, donde se hace el examen médico para la licencia. Salen en el mapa con su valor; la página muestra los tres más cercanos.')}
     ${ejemplos ? '<p class="ejemplo">Los centros que dicen «(ejemplo)» son de muestra: cámbialos por los centros aliados reales o elimínalos.</p>' : ''}
     <div class="items" style="margin-top:16px">${datos.centros.map((c) => `
       <details class="item" data-id="${c.id}">
         <summary><span></span><span><span class="item-titulo">${esc(c.nombre)}</span><br><span class="item-sub">${esc(c.direccion)}</span></span>
-          <span class="item-estado${c.visible ? '' : ' oculta'}">${c.visible ? 'Visible' : 'Oculto'}</span></summary>
+          <span class="item-estado${c.visible ? '' : ' oculta'}">${c.visible ? [c.sencillo ? pesos(c.sencillo) : '', c.combo ? `combo ${pesos(c.combo)}` : ''].filter(Boolean).join(' · ') || 'Visible' : 'Oculto'}</span></summary>
         ${formCentro(c)}
       </details>`).join('')}
-      <details class="item" data-id="nuevo-centro"><summary><span></span><span class="item-titulo">+ Agregar un CRC</span><span></span></summary>${formCentro()}</details>
+      <details class="item" data-id="nuevo-centro"><summary><span></span><span class="item-titulo">+ Agregar un centro médico</span><span></span></summary>${formCentro()}</details>
+    </div>`;
+}
+
+// ---------- Escuelas de conducción ----------
+function formEscuela(e = { categorias: ['A2', 'B1', 'C1'], visible: true }) {
+  return `<form data-coleccion="escuelas" data-registro="${e.id || ''}">
+    <div class="rejilla">
+      <label class="campo">Nombre de la escuela<input name="nombre" value="${v(e.nombre)}" required></label>
+      <label class="campo">Ciudad<input name="ciudad" value="${v(e.ciudad)}"></label>
+      <label class="campo ancho">Dirección<input name="direccion" value="${v(e.direccion)}"></label>
+      <label class="campo">Teléfono<input name="telefono" value="${v(e.telefono)}"></label>
+      <div class="campo">Categorías que enseña
+        <div class="acciones">${['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((k) => `<label class="casilla"><input type="checkbox" name="categorias" value="${k}"${checked(e.categorias?.includes(k))}> ${k}</label>`).join('')}</div>
+      </div>
+      <label class="campo">Latitud<input name="lat" value="${v(e.lat)}" inputmode="decimal"></label>
+      <label class="campo">Longitud<input name="lng" value="${v(e.lng)}" inputmode="decimal"></label>
+    </div>
+    <div class="acciones"><label class="casilla"><input type="checkbox" name="visible"${checked(e.visible)}> Mostrar en la página</label></div>
+    <div class="acciones">
+      <button class="boton" type="submit">${e.id ? 'Guardar escuela' : 'Crear escuela'}</button>
+      ${e.id ? `<button type="button" class="boton boton-peligro" data-borrar="escuelas" data-nombre="${v(e.nombre)}">Eliminar</button>` : ''}
+    </div>
+  </form>`;
+}
+
+function escuelas() {
+  return `${cabeza('Escuelas de conducción', 'Las escuelas aliadas para cursos de conducción. Salen en su sección de la página, en el mapa y en el formulario para agendar un curso.')}
+    <div class="items">${datos.escuelas.map((e) => `
+      <details class="item" data-id="${e.id}">
+        <summary><span></span><span><span class="item-titulo">${esc(e.nombre)}</span><br><span class="item-sub">${esc(e.direccion)}</span></span>
+          <span class="item-estado${e.visible ? '' : ' oculta'}">${e.visible ? e.categorias.join(' · ') : 'Oculta'}</span></summary>
+        ${formEscuela(e)}
+      </details>`).join('')}
+      <details class="item" data-id="nueva-escuela"><summary><span></span><span class="item-titulo">+ Agregar una escuela</span><span></span></summary>${formEscuela()}</details>
     </div>`;
 }
 
@@ -326,7 +364,7 @@ function leerFormulario(form) {
   const f = new FormData(form);
   const o = Object.fromEntries([...f.entries()].filter(([k, val]) => !k.startsWith('p-') && typeof val === 'string'));
   o.visible = f.get('visible') === 'on';
-  if (form.dataset.coleccion === 'sedes') o.categorias = f.getAll('categorias');
+  if (['sedes', 'escuelas'].includes(form.dataset.coleccion)) o.categorias = f.getAll('categorias');
   if (form.dataset.coleccion === 'servicios') {
     o.precios = $$('.precios-fila', form).map((fila) => ({
       categoria: $('[name=p-categoria]', fila).value, etiqueta: $('[name=p-etiqueta]', fila).value, valor: $('[name=p-valor]', fila).value,
@@ -401,6 +439,7 @@ const conectar = {
   servicios: conectarColecciones,
   sedes: conectarColecciones,
   centros: conectarColecciones,
+  escuelas: conectarColecciones,
   preguntas: conectarColecciones,
   cuenta() {
     const form = $('#f-clave');

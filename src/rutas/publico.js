@@ -19,9 +19,23 @@ publico.get('/sitio', (_req, res) => {
     servicios: visibles(d.servicios),
     sedes: visibles(d.sedes),
     centros: visibles(d.centros),
+    escuelas: visibles(d.escuelas),
     preguntas: visibles(d.preguntas),
   });
 });
+
+// Dónde se presta cada servicio: el examen médico en un CRC, el curso en una escuela y lo demás en un CDA.
+export const COLECCION_LUGAR = { crc: 'centros', curso: 'escuelas' };
+export const coleccionDe = (servicioId) => COLECCION_LUGAR[servicioId] || 'sedes';
+// Busca un lugar (CDA, CRC o escuela) por su id en cualquiera de las tres listas.
+export function lugarPorId(id) {
+  const d = db();
+  for (const [col, tipo] of [['sedes', 'CDA'], ['centros', 'CRC'], ['escuelas', 'Escuela']]) {
+    const l = d[col].find((x) => x.id === id);
+    if (l) return { ...l, tipo };
+  }
+  return null;
+}
 
 // Crea una cita con validaciones (la usan la página y el bot externo en /api/bot/solicitudes).
 export function crearSolicitud(b = {}, origen = 'web') {
@@ -30,24 +44,25 @@ export function crearSolicitud(b = {}, origen = 'web') {
   const telefono = texto(b.telefono, 20).replace(/[^\d+ ]/g, '');
   const placa = limpiarPlaca(b.placa);
   const servicio = d.servicios.find((s) => s.id === b.servicio && s.visible !== false);
-  const sede = d.sedes.find((s) => s.id === b.sedeId && s.visible !== false);
+  const sede = d[coleccionDe(servicio?.id)].find((s) => s.id === b.sedeId && s.visible !== false);
   const categoria = CATEGORIAS.includes(b.categoria) ? b.categoria : null;
   const pago = PAGOS.includes(b.pago) && d.config.pagos?.[b.pago]?.activo ? b.pago : 'enSede';
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : '';
-  const conVehiculo = servicio?.id !== 'crc';
+  const conVehiculo = coleccionDe(servicio?.id) === 'sedes';
+  const licencia = servicio?.id === 'curso' && /^[ABC][1-3]$/.test(b.licencia || '') ? b.licencia : '';
 
   exigir(nombre.length >= 3, 'Escribe tu nombre.');
   exigir(telefono.replace(/\D/g, '').length >= 7, 'Escribe un teléfono o celular válido.');
   exigir(servicio, 'Elige el servicio.');
   exigir(!conVehiculo || placaValida(placa), 'Escribe la placa sin espacios, por ejemplo ABC123.');
   exigir(!conVehiculo || categoria, 'Elige si es moto, carro o pesado.');
-  exigir(sede, 'Elige la sede.');
-  exigir(!conVehiculo || sede.categorias.includes(categoria), `La sede ${sede.nombre} no atiende ese tipo de vehículo.`);
+  exigir(sede, servicio.id === 'crc' ? 'Elige el centro médico.' : servicio.id === 'curso' ? 'Elige la escuela.' : 'Elige el CDA.');
+  exigir(!conVehiculo || sede.categorias.includes(categoria), `${sede.nombre} no atiende ese tipo de vehículo.`);
 
   const solicitud = {
     id: nuevoId(), codigo: codigoSolicitud(), creada: new Date().toISOString(),
     nombre, telefono, placa: conVehiculo ? placa : '', categoria: conVehiculo ? categoria : null,
-    servicio: servicio.id, sedeId: sede.id, fecha, pago, estado: 'nueva', nota: '', origen,
+    servicio: servicio.id, sedeId: sede.id, licencia, fecha, pago, estado: 'nueva', nota: '', origen,
   };
   d.solicitudes.push(solicitud);
   asegurarCliente({ nombre, telefono, placa: solicitud.placa, origen });

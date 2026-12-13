@@ -27,33 +27,42 @@ async function pedir(ruta, { method = 'GET', body } = {}) {
 test('la página pública recibe los contenidos', async () => {
   const { estado, json } = await pedir('/sitio');
   assert.equal(estado, 200);
-  assert.equal(json.config.nombre, 'CDA Auto Más');
-  assert.equal(json.sedes.length, 9);
+  assert.equal(json.config.nombre, 'renueva.com');
+  assert.equal(json.sedes.length, 4, 'los 4 CDA aliados');
+  assert.equal(json.centros.length, 5, 'los 5 centros médicos');
+  assert.equal(json.escuelas.length, 3, 'las 3 escuelas');
+  assert.equal(json.centros.find((c) => c.nombre === 'Fontisalud').sencillo, 140000);
   assert.ok(json.servicios.find((s) => s.id === 'tecnomecanica').precios.length);
   assert.ok(!('usuarios' in json));
 });
 
-test('una solicitud válida se guarda; una sede que no atiende pesados se rechaza', async () => {
+test('cada servicio se agenda en su lugar: tecnomecánica en un CDA, examen en un CRC, curso en una escuela', async () => {
   const { json: sitio } = await pedir('/sitio');
-  const morato = sitio.sedes.find((s) => s.nombre === 'Morato');
-  const ok = await pedir('/solicitudes', { method: 'POST', body: { nombre: 'Ana Pérez', telefono: '3001234567', placa: 'abc 123', categoria: 'liviano', servicio: 'tecnomecanica', sedeId: morato.id, pago: 'addi' } });
+  const cda = sitio.sedes.find((s) => s.nombre === 'CDA 37');
+  const crc = sitio.centros.find((c) => c.nombre === 'Fontisalud');
+  const escuela = sitio.escuelas.find((e) => e.nombre === 'Ruta 72');
+  const ok = await pedir('/solicitudes', { method: 'POST', body: { nombre: 'Ana Pérez', telefono: '3001234567', placa: 'abc 123', categoria: 'liviano', servicio: 'tecnomecanica', sedeId: cda.id, pago: 'addi' } });
   assert.equal(ok.estado, 201);
   assert.match(ok.json.codigo, /^[A-Z0-9]{6}$/);
-  const mal = await pedir('/solicitudes', { method: 'POST', body: { nombre: 'Ana Pérez', telefono: '3001234567', placa: 'TTT999', categoria: 'pesado', servicio: 'tecnomecanica', sedeId: morato.id } });
+  // El examen médico no se puede agendar en un CDA
+  const mal = await pedir('/solicitudes', { method: 'POST', body: { nombre: 'Ana Pérez', telefono: '3001234567', servicio: 'crc', sedeId: cda.id } });
   assert.equal(mal.estado, 400);
-  assert.match(mal.json.error, /no atiende/);
+  assert.match(mal.json.error, /centro médico/);
+  assert.equal((await pedir('/solicitudes', { method: 'POST', body: { nombre: 'Ana Pérez', telefono: '3001234567', servicio: 'crc', sedeId: crc.id } })).estado, 201);
+  assert.equal((await pedir('/solicitudes', { method: 'POST', body: { nombre: 'Ana Pérez', telefono: '3001234567', servicio: 'curso', sedeId: escuela.id, licencia: 'A2' } })).estado, 201);
 });
 
 test('el panel exige iniciar sesión', async () => {
   assert.equal((await pedir('/admin/todo')).estado, 401);
-  assert.equal((await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@cdaautomas.com', clave: 'mala' } })).estado, 401);
+  assert.equal((await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'mala' } })).estado, 401);
 });
 
 test('el administrador edita textos, precios y ve las solicitudes', async () => {
-  assert.equal((await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@cdaautomas.com', clave: 'automas2026' } })).estado, 200);
+  assert.equal((await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'renueva2026' } })).estado, 200);
   const { json: todo } = await pedir('/admin/todo');
-  assert.equal(todo.solicitudes.length, 1);
-  assert.equal(todo.solicitudes[0].placa, 'ABC123');
+  assert.equal(todo.solicitudes.length, 3);
+  assert.ok(todo.solicitudes.some((s) => s.placa === 'ABC123'));
+  assert.equal(todo.solicitudes.find((s) => s.servicio === 'curso').licencia, 'A2');
   assert.ok(!('usuarios' in todo));
 
   await pedir('/admin/config', { method: 'PUT', body: { heroTexto: 'Texto nuevo', instagram: 'javascript:alert(1)' } });
@@ -80,7 +89,7 @@ test('crear, ocultar y borrar una sede; subir foto', async () => {
 
 test('cambiar la contraseña', async () => {
   assert.equal((await pedir('/admin/clave', { method: 'PUT', body: { actual: 'mala', nueva: 'otraclave123' } })).estado, 400);
-  assert.equal((await pedir('/admin/clave', { method: 'PUT', body: { actual: 'automas2026', nueva: 'otraclave123' } })).estado, 200);
+  assert.equal((await pedir('/admin/clave', { method: 'PUT', body: { actual: 'renueva2026', nueva: 'otraclave123' } })).estado, 200);
   await pedir('/sesion/salir', { method: 'POST' });
-  assert.equal((await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@cdaautomas.com', clave: 'otraclave123' } })).estado, 200);
+  assert.equal((await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'otraclave123' } })).estado, 200);
 });

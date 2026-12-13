@@ -24,12 +24,13 @@ let verTodasSedes = false;
 function pintarTodo() {
   const c = sitio.config;
   for (const el of $$('[data-c]')) if (c[el.dataset.c]) el.textContent = t(c[el.dataset.c]);
-  document.title = `${c.nombre} · Revisión técnico-mecánica, peritajes y SOAT`;
-  const wa = c.whatsapp ? `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(`Hola ${c.nombre}, quiero agendar una revisión.`)}` : '#agendar';
+  document.title = `${c.nombre} · Tecnomecánica, examen médico y cursos de conducción`;
+  const wa = c.whatsapp ? `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(`Hola ${c.nombre}, quiero agendar un servicio.`)}` : '#agendar';
   for (const id of ['#enlace-whatsapp', '#pie-whatsapp', '#wa-flotante']) $(id).href = wa;
   if (!c.whatsapp) $('#wa-flotante').removeAttribute('target');
   for (const id of ['#enlace-telefono', '#pie-telefono']) $(id).href = `tel:${c.telefono.replace(/\s/g, '')}`;
   $('#pie-correo').href = `mailto:${c.correo}`;
+  $('#pie-correo').closest('li').hidden = !c.correo;
   const redes = [['Instagram', c.instagram], ['Facebook', c.facebook], ['TikTok', c.tiktok], ['YouTube', c.youtube]].filter(([, u]) => u);
   $('#pie-redes').insertAdjacentHTML('afterbegin', redes.map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener" target="_blank">${n}</a></li>`).join(''));
 
@@ -38,6 +39,7 @@ function pintarTodo() {
   pintarPagos();
   pintarSedes();
   pintarCrc();
+  pintarEscuelas();
   pintarPreguntas();
   prepararAgenda();
   calcular();
@@ -51,15 +53,16 @@ function pintarTodo() {
 const CELULAR = matchMedia('(max-width: 600px)');
 const ICONOS = {
   tecnomecanica: '<svg viewBox="0 0 24 24"><path d="M5 16l1.5-5.2A2 2 0 0 1 8.4 9.3h7.2a2 2 0 0 1 1.9 1.5L19 16"/><path d="M3.5 16h17v3a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1h-10v1a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M9 5.5l2 2 4-4"/></svg>',
-  peritaje: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/><path d="M7.5 10.5l2 2 3.5-3.5"/></svg>',
+  curso: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v6.3M9.8 12H3.6M14.2 12h6.2"/></svg>',
   soat: '<svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-4.5"/></svg>',
   crc: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 };
 function pintarServicios() {
   $('#lista-servicios').innerHTML = sitio.servicios.map((s) => {
     const min = s.precios.length ? Math.min(...s.precios.map((p) => p.valor)) : null;
-    const precio = min ? t('Desde {p}', { p: pesos(min) })
-      : s.id === 'crc' ? '<a href="#crc">Ver CRC cercanos</a>'
+    const precio = min ? `${t('Desde {p}', { p: pesos(min) })}${s.id === 'crc' ? ' · <a href="#crc">Ver centros</a>' : ''}`
+      : s.id === 'crc' ? '<a href="#crc">Ver centros médicos</a>'
+      : s.id === 'curso' ? '<a href="#escuelas">Ver escuelas</a>'
       : s.id === 'soat' && sitio.config.soat?.enlace ? `<a href="${esc(sitio.config.soat.enlace)}" target="_blank" rel="noopener">Cotizar mi SOAT</a>`
       : 'Valor según tarifa oficial';
     return `<article class="servicio tarjeta-luz" data-inclinar>
@@ -90,19 +93,19 @@ function pintarPrecio(cat) {
 // ---------- Pagos ----------
 // Pasos por defecto si en el panel no se escribieron.
 const PASOS = {
-  enLinea: ['Agenda tu revisión en esta página', 'Elige «Pago en línea» y paga con tarjeta o PSE', 'Llega a la sede con tu código: ya quedó pago'],
-  sistecredito: ['Dile en la sede que pagas con Sistecrédito', 'Te validan solo con tu cédula, en minutos', 'Pagas en cuotas, sin tarjeta de crédito'],
+  enLinea: ['Agenda tu servicio en esta página', 'Elige «Pago en línea» y paga con tarjeta o PSE', 'Llega al centro con tu código: ya quedó pago'],
+  sistecredito: ['Elige Sistecrédito al agendar', 'Te validan solo con tu cédula, en minutos', 'Pagas en cuotas, sin tarjeta de crédito'],
   addi: ['Elige Addi al momento de pagar', 'Regístrate con tu cédula y tu WhatsApp', 'Te aprueban al instante y pagas a cuotas'],
-  enSede: ['Llega a la sede con tu vehículo y documentos', 'Paga en efectivo, tarjeta o transferencia', 'Sales con el certificado cargado al RUNT'],
+  enSede: ['Llega al centro con tus documentos', 'Paga en efectivo, tarjeta o transferencia', 'Sales con tu trámite cargado al RUNT'],
 };
 
 // Dibujos de cada forma de pago (planos, en los colores de cada marca).
-// Imagen de cada forma de pago: logos oficiales (en public/img/pagos) y, para la sede, la foto de un local.
+// Imagen de cada forma de pago: logos oficiales (en public/img/pagos) y, para el pago en el centro, un dibujo.
 const DIBUJOS = {
   enLinea: `<div class="logos-pago"><span class="logo-ficha grande"><img src="/img/pagos/pse.jpg" alt="PSE" width="240" height="240"></span><span class="logo-ficha"><img src="/img/pagos/visa.svg" alt="Visa" width="120" height="39"></span><span class="logo-ficha"><img src="/img/pagos/mastercard.svg" alt="Mastercard" width="120" height="93"></span></div>`,
   sistecredito: `<div class="logo-marca"><img class="logo-icono" src="/img/pagos/sistecredito.png" alt="Sistecrédito" width="512" height="512"><span class="logo-palabra">sistecrédito</span></div>`,
   addi: `<div class="logo-marca"><span class="logo-ficha ancha"><img src="/img/pagos/addi.png" alt="Addi" width="522" height="210"></span><span class="logo-burbuja">A cuotas</span></div>`,
-  enSede: `<figure class="pago-foto"><img src="/fotos/calle-63.jpg" alt="Sede Calle 63 de CDA Auto Más" width="617" height="427" loading="lazy"><figcaption>Paga en cualquiera de nuestras sedes</figcaption></figure>`,
+  enSede: `<div class="pago-centro"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="14" y="34" width="92" height="48" rx="6"/><path d="M8 36 L60 8 L112 36"/><rect x="50" y="56" width="20" height="26" rx="3"/><rect x="24" y="46" width="16" height="12" rx="2"/><rect x="80" y="46" width="16" height="12" rx="2"/></svg><span>Paga en el CDA, el centro médico o la escuela</span></div>`,
 };
 
 const MINI = { enLinea: '/img/pagos/pse.jpg', sistecredito: '/img/pagos/sistecredito.png', addi: '/img/pagos/addi.png' };
@@ -209,14 +212,14 @@ function sedesOrdenadas(cat = filtroCat) {
   return lista.map((s) => ({ ...s, km: s.lat != null ? distanciaKm(ubicacion, s) : Infinity })).sort((a, b) => a.km - b.km);
 }
 
-const NUMEROS = ['Cero', 'Una', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho', 'Nueve', 'Diez', 'Once', 'Doce'];
+const NUMEROS = ['Cero', 'Un', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho', 'Nueve', 'Diez', 'Once', 'Doce'];
 function pintarSedes() {
   const n = sitio.sedes.length;
   $('#sedes-cuantas').textContent = t(NUMEROS[n] || String(n));
   const lista = sedesOrdenadas();
   $('#lista-sedes').innerHTML = lista.map((s, i) => `<li class="sede tarjeta-luz${ubicacion && i === 0 ? ' cercana' : ''}" data-inclinar>
       <div class="sede-foto">
-        ${s.foto ? `<img src="${esc(s.foto)}" alt="${esc(t('Fachada de la sede {n}', { n: s.nombre }))}" width="640" height="400" loading="lazy">` : ''}
+        ${s.foto ? `<img src="${esc(s.foto)}" alt="${esc(t('Fachada de {n}', { n: s.nombre }))}" width="640" height="400" loading="lazy">` : `<span class="sede-ficha" aria-hidden="true"><b>CDA</b>${esc(s.zona || '')}</span>`}
         ${s.km != null && isFinite(s.km) ? `<span class="sede-km">${i === 0 ? t('{k} km · la más cercana', { k: kms(s.km) }) : `${kms(s.km)} km`}</span>` : ''}
       </div>
       <div class="sede-cuerpo">
@@ -229,13 +232,13 @@ function pintarSedes() {
           <a href="#agendar" data-sede="${s.id}">Agendar aquí</a>
         </div>
       </div>
-    </li>`).join('') || '<li class="sin-sedes">No hay sedes para ese tipo de vehículo.</li>';
+    </li>`).join('') || '<li class="sin-sedes">No hay CDA para ese tipo de vehículo.</li>';
   for (const a of $$('[data-sede]')) a.onclick = () => elegirEnAgenda({ sedeId: a.dataset.sede });
   const ver = $('#ver-sedes');
   const ocultas = Math.max(0, lista.length - 4);
   $('#lista-sedes').classList.toggle('recortada', ocultas > 0 && !verTodasSedes);
   ver.hidden = ocultas === 0;
-  ver.querySelector('span').textContent = verTodasSedes ? t('Ver menos sedes') : t('Ver las {n} sedes', { n: lista.length });
+  ver.querySelector('span').textContent = verTodasSedes ? t('Ver menos CDA') : t('Ver los {n} CDA', { n: lista.length });
   ver.setAttribute('aria-expanded', String(verTodasSedes));
   document.dispatchEvent(new CustomEvent('sedes-pintadas'));
 }
@@ -261,7 +264,7 @@ function pedirUbicacion(aviso) {
     aviso('Buscando tu ubicación…');
     navigator.geolocation.getCurrentPosition(
       (p) => { ubicacion = { lat: p.coords.latitude, lng: p.coords.longitude }; aviso(''); resolve(ubicacion); },
-      () => { aviso('No pudimos ver tu ubicación. Revisa el permiso del navegador o elige una sede.'); resolve(null); },
+      () => { aviso('No pudimos ver tu ubicación. Revisa el permiso del navegador o elige un CDA.'); resolve(null); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
     );
   });
@@ -276,11 +279,29 @@ $('#btn-ubicacion').addEventListener('click', async () => {
   }
 });
 
-// ---------- CRC cercanos (Centros de Reconocimiento de Conductores), con mapa ----------
+// ---------- Examen médico: CRC cercanos (Centros de Reconocimiento de Conductores), con mapa ----------
+const valoresCentro = (c) => [c.sencillo ? t('Sencillo {p}', { p: pesos(c.sencillo) }) : '', c.combo ? t('Combo {p}', { p: pesos(c.combo) }) : ''].filter(Boolean).join(' · ');
+
+// ---------- Escuelas de conducción ----------
+const LICENCIAS = { A1: 'Motos hasta 125 cc', A2: 'Motos', B1: 'Carros y camionetas', B2: 'Camiones y buses', B3: 'Vehículos articulados', C1: 'Servicio público', C2: 'Servicio público de carga', C3: 'Servicio público articulado' };
+function pintarEscuelas() {
+  const lista = sitio.escuelas || [];
+  $('#escuelas').hidden = !lista.length;
+  $('#lista-escuelas').innerHTML = lista.map((e) => `<li class="escuela tarjeta-luz" data-inclinar>
+      <h3>${esc(e.nombre)}</h3>
+      <p class="sede-dir">${esc(e.direccion)}</p>
+      <ul class="escuela-cats">${e.categorias.map((c) => `<li><b>${esc(c)}</b> ${esc(t(LICENCIAS[c] || ''))}</li>`).join('')}</ul>
+      <div class="sede-acciones">
+        <a href="${mapa(e)}" target="_blank" rel="noopener">Cómo llegar</a>
+        <a href="#agendar" data-escuela="${e.id}">Agendar curso</a>
+      </div>
+    </li>`).join('');
+  for (const a of $$('[data-escuela]')) a.onclick = () => elegirEnAgenda({ servicio: 'curso', sedeId: a.dataset.escuela });
+}
 function pintarCrc() {
   const crc = sitio.servicios.find((s) => s.id === 'crc');
   if (crc) $('#crc-incluye').innerHTML = crc.incluye.map((x) => `<li>${esc(x)}</li>`).join('');
-  $('#crc-origen').insertAdjacentHTML('beforeend', sitio.sedes.map((s) => `<option value="${s.id}">${esc(t('Sede {n}', { n: s.nombre }))}</option>`).join(''));
+  $('#crc-origen').insertAdjacentHTML('beforeend', sitio.sedes.map((s) => `<option value="${s.id}">${esc(s.nombre)} · ${esc(s.zona || '')}</option>`).join(''));
   if (!sitio.centros.length) { $('#crc').hidden = true; return; }
   crearMapa();
 }
@@ -320,8 +341,12 @@ function crearMapa() {
   mapaCrc.on('click', () => mapaCrc.scrollWheelZoom.enable());
   mapaCrc.on('mouseout', () => mapaCrc.scrollWheelZoom.disable());
   for (const s of sitio.sedes.filter((x) => x.lat != null)) {
-    L.marker([s.lat, s.lng], { icon: icono('marca-sede', 'AM', 26), zIndexOffset: -100 })
-      .addTo(mapaCrc).bindPopup(popup(t('Sede {n}', { n: s.nombre }), s.direccion, s.categorias.map((c) => NOMBRE_CAT[c]).join(' · '), s));
+    L.marker([s.lat, s.lng], { icon: icono('marca-sede', 'CDA', 30), zIndexOffset: -100 })
+      .addTo(mapaCrc).bindPopup(popup(s.nombre, s.direccion, s.categorias.map((c) => NOMBRE_CAT[c]).join(' · '), s));
+  }
+  for (const e of (sitio.escuelas || []).filter((x) => x.lat != null)) {
+    L.marker([e.lat, e.lng], { icon: icono('marca-escuela', '', 22), zIndexOffset: -200 })
+      .addTo(mapaCrc).bindPopup(popup(t('Escuela {n}', { n: e.nombre }), e.direccion, `${t('Categorías')}: ${e.categorias.join(', ')}`, e));
   }
   capaCentros = L.layerGroup().addTo(mapaCrc);
   // Si el tamaño de la caja cambia (al girar el celular, al cargar), Leaflet debe recalcular.
@@ -338,8 +363,9 @@ function mostrarCentros(origen, etiqueta, esPersona = false) {
         <h3>${esc(c.nombre)}</h3>
         <span class="centro-km">${km(c.km)}</span>
         <p>${esc(c.direccion)}${c.telefono ? ` · ${esc(c.telefono)}` : ''}</p>
+        ${valoresCentro(c) ? `<p class="centro-valor">${esc(valoresCentro(c))}</p>` : ''}
       </button>`).join('')
-    : '<p class="crc-vacio">Aún no hay CRC registrados.</p>';
+    : '<p class="crc-vacio">Aún no hay centros médicos registrados.</p>';
 
   if (!mapaCrc) return;
   const L = window.L;
@@ -348,7 +374,7 @@ function mostrarCentros(origen, etiqueta, esPersona = false) {
   lista.forEach((c, i) => {
     const cerca = i < 3;
     const m = L.marker([c.lat, c.lng], { icon: icono(`marca-centro${cerca ? '' : ' lejos'}`, cerca ? i + 1 : '', cerca ? 34 : 26), zIndexOffset: cerca ? 500 - i : 0 })
-      .bindPopup(popup(c.nombre, c.direccion, [km(c.km), c.telefono, c.nota].filter(Boolean).map(esc).join(' · '), c));
+      .bindPopup(popup(c.nombre, c.direccion, [km(c.km), valoresCentro(c), c.telefono, c.nota].filter(Boolean).map(esc).join(' · '), c));
     capaCentros.addLayer(m);
     marcasCentro.set(c.id, m);
   });
@@ -356,9 +382,9 @@ function mostrarCentros(origen, etiqueta, esPersona = false) {
   marcaOrigen = L.marker([origen.lat, origen.lng], {
     icon: esPersona
       ? L.divIcon({ className: '', html: '<div class="marca marca-tu"></div>', iconSize: [22, 22], iconAnchor: [11, 11] })
-      : icono('marca-sede marca-origen', 'AM', 30),
+      : icono('marca-sede marca-origen', 'CDA', 34),
     zIndexOffset: 1000,
-  }).addTo(mapaCrc).bindPopup(`<strong>${esPersona ? t('Estás aquí') : esc(origen.nombre ? t('Sede {n}', { n: origen.nombre }) : '')}</strong>`);
+  }).addTo(mapaCrc).bindPopup(`<strong>${esPersona ? t('Estás aquí') : esc(origen.nombre || '')}</strong>`);
   // Encuadra el punto de partida y los tres centros más cercanos.
   mapaCrc.fitBounds([[origen.lat, origen.lng], ...cercanos.map((c) => [c.lat, c.lng])], { padding: [60, 60], maxZoom: 14 });
   for (const b of $$('[data-centro]')) {
@@ -375,7 +401,7 @@ async function buscarCentros() {
   const sedeId = $('#crc-origen').value;
   if (sedeId) {
     const s = sitio.sedes.find((x) => x.id === sedeId);
-    return mostrarCentros(s, t('Los más cercanos a la sede {n}', { n: s.nombre }));
+    return mostrarCentros(s, t('Los más cercanos a {n}', { n: s.nombre }));
   }
   const u = await pedirUbicacion((t) => { if (t) $('#crc-resultado').innerHTML = `<p class="crc-vacio">${esc(t)}</p>`; });
   if (u) mostrarCentros(u, t('Los más cercanos a ti'), true);
@@ -388,7 +414,9 @@ $('#crc-origen').addEventListener('change', () => {
 
 // Mientras no se busque, se muestran los centros cercanos a la primera sede para que la sección no quede vacía.
 function centrosIniciales() {
-  if (sitio.sedes[0] && sitio.centros.length) mostrarCentros(sitio.sedes[0], t('Los más cercanos a la sede {n}', { n: sitio.sedes[0].nombre }));
+  if (!sitio.centros.length) return;
+  // Punto de partida: el centro de Bogotá (no un CDA en particular).
+  mostrarCentros({ lat: 4.6486, lng: -74.0950, nombre: 'Bogotá' }, t('Centros médicos aliados en Bogotá'));
 }
 
 // ---------- Preguntas ----------
@@ -443,7 +471,7 @@ function calcular() {
     <p class="resultado-estado">${esc(textos[1])}</p>
     <p class="resultado-datos">
       ${precio ? `<span>${t('Valor')}: <strong>${pesos(precio.valor)}</strong></span>` : ''}
-      ${sede ? `<span>${t(ubicacion ? 'Sede más cercana' : 'Sede sugerida')}: <strong>${esc(sede.nombre)}</strong>${sede.km != null && isFinite(sede.km) ? ` (${kms(sede.km)} km)` : ''}</span>` : ''}
+      ${sede ? `<span>${t(ubicacion ? 'CDA más cercano' : 'CDA sugerido')}: <strong>${esc(sede.nombre)}</strong>${sede.km != null && isFinite(sede.km) ? ` (${kms(sede.km)} km)` : ''}</span>` : ''}
     </p>
     <button type="button" class="boton boton-naranja" id="btn-agendar-placa"><span>${esc(placa.length >= 5 ? t('Agendar para {q}', { q: quien }) : t('Agendar mi revisión'))}</span></button>`;
   $('#btn-agendar-placa').onclick = () => {
@@ -465,14 +493,19 @@ function prepararAgenda() {
   ajustarAgenda();
 }
 
+// Cada servicio se agenda en su tipo de lugar: examen médico → centro médico, curso → escuela, lo demás → CDA.
+const conCercania = (lista) => (ubicacion ? lista.map((x) => ({ ...x, km: distanciaKm(ubicacion, x) })).sort((a, b) => a.km - b.km) : lista);
 function ajustarAgenda() {
-  const esCrc = $('#ag-servicio').value === 'crc';
-  $('#ag-vehiculo').hidden = esCrc;
-  const cat = $('#ag-categoria').value;
+  const servicio = $('#ag-servicio').value;
+  const tipo = servicio === 'crc' ? 'centros' : servicio === 'curso' ? 'escuelas' : 'sedes';
+  $('#ag-vehiculo').hidden = tipo !== 'sedes';
+  $('#ag-licencia-caja').hidden = tipo !== 'escuelas';
+  $('#ag-sede-titulo').textContent = t({ sedes: 'CDA', centros: 'Centro médico', escuelas: 'Escuela' }[tipo]);
   const actual = $('#ag-sede').value;
-  const sedes = esCrc ? sedesOrdenadas('') : sedesOrdenadas(cat);
-  $('#ag-sede').innerHTML = sedes.map((s) => `<option value="${s.id}">${esc(s.nombre)}${s.zona && s.zona !== s.nombre ? ` · ${esc(t(s.zona))}` : ''}</option>`).join('');
-  if (sedes.some((s) => s.id === actual)) $('#ag-sede').value = actual;
+  const lugares = tipo === 'sedes' ? sedesOrdenadas($('#ag-categoria').value) : conCercania(sitio[tipo] || []);
+  const extra = (l) => (tipo === 'sedes' ? l.zona : tipo === 'centros' ? valoresCentro(l) : l.categorias?.join(', '));
+  $('#ag-sede').innerHTML = lugares.map((l) => `<option value="${l.id}">${esc(l.nombre)}${extra(l) ? ` · ${esc(t(extra(l)))}` : ''}</option>`).join('');
+  if (lugares.some((l) => l.id === actual)) $('#ag-sede').value = actual;
 }
 
 function elegirEnAgenda({ servicio, categoria, placa, sedeId }) {
@@ -482,6 +515,7 @@ function elegirEnAgenda({ servicio, categoria, placa, sedeId }) {
   ajustarAgenda();
   if (sedeId) {
     const s = sitio.sedes.find((x) => x.id === sedeId);
+    if (s && !['tecnomecanica', 'soat'].includes($('#ag-servicio').value)) { $('#ag-servicio').value = 'tecnomecanica'; ajustarAgenda(); }
     if (s && !s.categorias.includes($('#ag-categoria').value)) { $('#ag-categoria').value = s.categorias[0]; ajustarAgenda(); }
     $('#ag-sede').value = sedeId;
   }

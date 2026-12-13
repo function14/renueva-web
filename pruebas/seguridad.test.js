@@ -25,7 +25,7 @@ function navegador() {
     return { estado: r.status, json: await r.json().catch(() => null), cabeceras: r.headers };
   };
 }
-const ADMIN = { email: 'admin@cdaautomas.com', clave: 'automas2026' };
+const ADMIN = { email: 'admin@renueva.com', clave: 'renueva2026' };
 
 test('cabeceras de seguridad y rechazo de peticiones desde otro sitio', async () => {
   const a = navegador();
@@ -47,8 +47,8 @@ test('la sesión se guarda en el servidor: al salir la cookie ya no sirve', asyn
 
 test('5 contraseñas equivocadas bloquean el ingreso', async () => {
   const a = navegador();
-  for (let i = 0; i < 4; i++) assert.equal((await a('/sesion/ingresar', { method: 'POST', body: { email: 'admin@cdaautomas.com', clave: 'mala' } })).estado, 401);
-  assert.equal((await a('/sesion/ingresar', { method: 'POST', body: { email: 'admin@cdaautomas.com', clave: 'mala' } })).estado, 429);
+  for (let i = 0; i < 4; i++) assert.equal((await a('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'mala' } })).estado, 401);
+  assert.equal((await a('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'mala' } })).estado, 429);
   const r = await a('/sesion/ingresar', { method: 'POST', body: ADMIN });
   assert.equal(r.estado, 429, 'ni con la clave buena mientras dure el bloqueo');
   assert.ok(db().actividad.some((x) => x.accion === 'Bloqueo por intentos fallidos'));
@@ -61,13 +61,13 @@ test('usuarios: piden la clave otra vez; un asesor no puede editar la página', 
   assert.equal((await a('/usuarios')).estado, 423);
   assert.equal((await a('/sesion/desbloquear', { method: 'POST', body: { clave: 'mala' } })).estado, 401);
   assert.equal((await a('/sesion/desbloquear', { method: 'POST', body: { clave: ADMIN.clave } })).estado, 200);
-  const nuevo = await a('/usuarios', { method: 'POST', body: { nombre: 'Laura Asesora', email: 'laura@cdaautomas.com', clave: 'claveLaura1', rol: 'asesor' } });
+  const nuevo = await a('/usuarios', { method: 'POST', body: { nombre: 'Laura Asesora', email: 'laura@renueva.com', clave: 'claveLaura1', rol: 'asesor' } });
   assert.equal(nuevo.estado, 201);
   const yo = db().usuarios.find((u) => u.email === ADMIN.email);
   assert.equal((await a(`/usuarios/${yo.id}`, { method: 'PUT', body: { rol: 'asesor' } })).estado, 400, 'no puede quitarse el rol');
 
   const l = navegador();
-  assert.equal((await l('/sesion/ingresar', { method: 'POST', body: { email: 'laura@cdaautomas.com', clave: 'claveLaura1' } })).estado, 200);
+  assert.equal((await l('/sesion/ingresar', { method: 'POST', body: { email: 'laura@renueva.com', clave: 'claveLaura1' } })).estado, 200);
   assert.equal((await l('/crm/citas')).estado, 200);
   assert.equal((await l('/admin/config', { method: 'PUT', body: { nombre: 'Hackeado' } })).estado, 403);
   assert.equal((await l('/admin/bot')).estado, 403);
@@ -83,7 +83,7 @@ test('clientes y cotizaciones: la cita crea la ficha y la cotización suma bien'
   const a = navegador();
   await a('/sesion/ingresar', { method: 'POST', body: ADMIN });
   const { json: sitio } = await a('/sitio');
-  const sede = sitio.sedes.find((s) => s.nombre === 'Cota');
+  const sede = sitio.sedes.find((s) => s.nombre === 'CDA Tecnosabana');
   await a('/solicitudes', { method: 'POST', body: { nombre: 'Pedro Pérez', telefono: '3015557788', placa: 'JKL345', categoria: 'liviano', servicio: 'tecnomecanica', sedeId: sede.id } });
   const { json: clientes } = await a('/crm/clientes');
   const pedro = clientes.find((c) => c.telefono === '573015557788');

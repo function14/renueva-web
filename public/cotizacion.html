@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cotización · CDA Auto Más</title>
+  <title>Cotización · renueva.com</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
   <style>
-    :root { --naranja: #e8501c; --tinta: #151515; --suave: #5a5650; --linea: #e6e1dc; }
+    :root { --naranja: #1267c4; --tinta: #0f1c2e; --suave: #5a5650; --linea: #e6e1dc; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: 'Archivo', system-ui, sans-serif; color: var(--tinta); background: #eceae7; font-size: 15px; line-height: 1.5; }
     .barra { display: flex; justify-content: center; gap: 10px; padding: 16px; }
@@ -65,7 +65,7 @@
       document.title = `${q.numero} · ${n.nombre}`;
       hoja.innerHTML = `
         <header>
-          <img src="/img/logo-automas.png" alt="${esc(n.nombre)}" width="423" height="139">
+          <img src="/img/logo-renueva.png" alt="${esc(n.nombre)}" width="849" height="286">
           <div class="num"><h1>Cotización ${esc(q.numero)}</h1><p>Fecha: ${dia(q.creada)}</p>${q.validaHasta ? `<p>Válida hasta: ${dia(q.validaHasta)}</p>` : ''}<span class="estado">${ESTADOS[q.estado] || q.estado}</span></div>
         </header>
         <section class="partes">

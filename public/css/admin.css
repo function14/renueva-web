@@ -1,9 +1,9 @@
-/* Panel de administración y página de ingreso de CDA Auto Más. */
+/* Panel de administración y página de ingreso de renueva.com. */
 :root {
-  --naranja: #e8501c;
-  --tinta: #151515;
+  --naranja: #1267c4;
+  --tinta: #0f1c2e;
   --suave: #555555;
-  --fondo: #f3f3f3;
+  --fondo: #f1f5fa;
   --panel: #ffffff;
   --paso: #e7e7e7;
   --verde: #1d7a46;
@@ -43,6 +43,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ingreso-caja { width: min(440px, 100%); background: #fff; padding: 36px; display: grid; gap: 18px; }
 .ingreso-marca { font-weight: 800; font-variation-settings: 'wdth' 125; font-size: 44px; line-height: 0.85; letter-spacing: -0.05em; text-transform: uppercase; text-decoration: none; color: var(--naranja); }
 .ingreso-marca span { color: var(--tinta); }
+.ingreso-marca img { display: block; width: 230px; height: auto; }
 .ingreso h1 { font-size: 24px; font-weight: 750; }
 .ingreso p { color: var(--suave); }
 .ingreso form { display: grid; gap: 14px; }

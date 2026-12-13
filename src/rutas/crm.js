@@ -5,7 +5,7 @@ import { db, guardar, nuevoId } from '../db.js';
 import { requiere, requiereDesbloqueo, registrar, hashClave, ROLES, sesionesDe, cerrarSesionesDe } from '../auth.js';
 import { CATEGORIAS, ESTADOS, PAGOS, exigir, numero, texto, limpiarPlaca } from '../negocio.js';
 import { asegurarCliente, completarClientes, historialDe, normalizarTelefono } from '../clientes.js';
-import { crearSolicitud } from './publico.js';
+import { crearSolicitud, lugarPorId } from './publico.js';
 import { avisarCambioEstado, enviarWhatsApp, configBot } from '../bot.js';
 
 export const crm = Router();
@@ -22,7 +22,12 @@ crm.get('/base', (req, res) => {
     yo: { id, nombre, email, rol, desbloqueado: req.sesion.desbloqueoHasta > Date.now() },
     negocio: d.config.nombre, whatsappNegocio: d.config.whatsapp,
     servicios: d.servicios.map(({ id: i, nombre: n, corto, precios }) => ({ id: i, nombre: n, corto, precios })),
-    sedes: d.sedes.map(({ id: i, nombre: n, categorias, direccion }) => ({ id: i, nombre: n, categorias, direccion })),
+    // Todos los lugares donde se agenda: CDA (tecnomecánica y SOAT), CRC (examen médico) y escuelas (cursos).
+    sedes: [
+      ...d.sedes.map(({ id: i, nombre: n, categorias, direccion }) => ({ id: i, nombre: n, categorias, direccion, tipo: 'sedes' })),
+      ...d.centros.map(({ id: i, nombre: n, direccion }) => ({ id: i, nombre: n, categorias: [], direccion, tipo: 'centros' })),
+      ...d.escuelas.map(({ id: i, nombre: n, direccion }) => ({ id: i, nombre: n, categorias: [], direccion, tipo: 'escuelas' })),
+    ],
     pagos: Object.fromEntries(Object.entries(d.config.pagos || {}).map(([k, p]) => [k, { nombre: p.nombre, activo: p.activo }])),
     botCloud: Boolean(configBot().activo && configBot().modo === 'cloud'),
   });
@@ -67,7 +72,7 @@ crm.put('/citas/:id', async (req, res) => {
   if ('nota' in b) s.nota = texto(b.nota, 300);
   if ('fecha' in b) s.fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : '';
   if ('hora' in b) s.hora = /^\d{2}:\d{2}$/.test(b.hora || '') ? b.hora : '';
-  if ('sedeId' in b && db().sedes.some((x) => x.id === b.sedeId)) s.sedeId = b.sedeId;
+  if ('sedeId' in b && lugarPorId(b.sedeId)) s.sedeId = b.sedeId;
   if (s.estado !== antes) { await avisarCambioEstado(s); registrar(req, 'Cambió el estado de una cita', `${s.codigo}: ${antes} → ${s.estado}`); }
   else registrar(req, 'Editó una cita', s.codigo);
   guardar();

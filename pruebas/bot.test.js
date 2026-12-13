@@ -41,7 +41,7 @@ const mensajeMeta = (texto, id) => ({ entry: [{ changes: [{ value: { contacts: [
 
 test('el panel configura el bot oficial y los secretos no salen completos ni a la página pública', async () => {
   assert.equal((await pedir('/admin/bot')).estado, 401);
-  await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@cdaautomas.com', clave: 'automas2026' } });
+  await pedir('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'renueva2026' } });
   const sin = await pedir('/admin/bot', { method: 'PUT', body: { activo: true, modo: 'cloud', cloud: {} } });
   assert.equal(sin.estado, 400, 'no deja activar sin token');
   const r = await pedir('/admin/bot', { method: 'PUT', body: { activo: true, modo: 'cloud', cloud: { telefonoId: '1234567890', token: 'EAAGtokenSuperSecreto9876', appSecret: 'claveapp1234', numeroAviso: '573009998877' } } });
@@ -71,7 +71,7 @@ test('el bot contesta el menú, precios y la fecha de la revisión; rechaza firm
   await enviar('hola', 'w1');
   assert.match(enviados.at(-1).text.body, /1\. Precios/);
   await enviar('1', 'w2');
-  assert.match(enviados.at(-1).text.body, /\$390\.000/);
+  assert.match(enviados.at(-1).text.body, /\$340.090/);
   await enviar('ABC123 10/01/2015 20/12/2026', 'w3');
   assert.match(enviados.at(-1).text.body, /ABC123/);
   const antes = enviados.length;
@@ -93,7 +93,7 @@ test('el bot contesta el menú, precios y la fecha de la revisión; rechaza firm
 
 test('al confirmar una cita el bot le escribe al cliente', async () => {
   const { json: sitio } = await pedir('/sitio');
-  const sede = sitio.sedes.find((s) => s.nombre === 'Morato');
+  const sede = sitio.sedes.find((s) => s.nombre === 'CDA Unimilenio');
   await pedir('/solicitudes', { method: 'POST', body: { nombre: 'Luis Gómez', telefono: '3004445566', placa: 'XYZ987', categoria: 'liviano', servicio: 'tecnomecanica', sedeId: sede.id } });
   assert.match(enviados.at(-1).text.body, /Nueva cita/); // aviso al número del negocio
   const { json: todo } = await pedir('/admin/todo');
@@ -111,7 +111,7 @@ test('un bot externo lee los datos y agenda con su clave', async () => {
   assert.equal((await pedir('/bot/info', { headers: { authorization: 'Bearer mala' } })).estado, 401);
   const info = await pedir('/bot/info', { headers: { authorization: `Bearer ${clave}` } });
   assert.equal(info.estado, 200);
-  assert.equal(info.json.sedes.length, 9);
+  assert.equal(info.json.sedes.length, 4);
   assert.ok(!info.txt.includes('EAAGtoken'));
   const sede = info.json.sedes.find((x) => x.categorias.includes('moto'));
   const cita = await pedir('/bot/solicitudes', { method: 'POST', headers: { authorization: `Bearer ${clave}` }, body: { nombre: 'Bot Prueba', telefono: '3001234567', placa: 'ABC12D', categoria: 'moto', servicio: 'tecnomecanica', sedeId: sede.id } });

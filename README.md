@@ -1,6 +1,6 @@
-# CDA Auto Más · Página web y panel (CRM)
+# renueva.com · Página web y panel (CRM)
 
-Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes en Bogotá, Cajicá y Cota) y su **panel**:
+Página web de **renueva.com** (tecnomecánica en 4 CDA aliados, examen médico para la licencia en 5 centros de reconocimiento y cursos en 3 escuelas de conducción, en Bogotá y la Sabana) y su **panel**:
 citas, clientes, cotizaciones, chats de WhatsApp con bot, contenido de la página, usuarios y seguridad. Hecho por CENFIA.
 
 - **Página:** https://cda-auto-mas.vercel.app

@@ -18,6 +18,6 @@ crearApp().listen(PUERTO, (err) => {
       : err);
     process.exit(1);
   }
-  console.log(`\n  CDA Auto Más listo en http://localhost:${PUERTO}`);
+  console.log(`\n  renueva.com listo en http://localhost:${PUERTO}`);
   console.log(`  Panel:            http://localhost:${PUERTO}/admin\n`);
 });

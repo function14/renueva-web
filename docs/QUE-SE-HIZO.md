@@ -1,11 +1,17 @@
-# CDA Auto Más: qué se hizo
+# renueva.com: qué se hizo
 
-Página web de **CDA Auto Más** (centro de diagnóstico automotor con 9 sedes en Bogotá, Cajicá y Cota), con
+> **13 de diciembre de 2026: la página pasó de CDA Auto Más a renueva.com.** Logo y colores nuevos (azul, verde, turquesa y naranja del logo),
+> y los datos de los tres Excel del cliente: 4 CDA aliados (`CENTROS DIAGNOSTICO AUTOMOTRIZ.xlsx`), 5 centros médicos con su valor sencillo y combo
+> (`CENTROS MEDICOS.xlsx`) y 3 escuelas de conducción (`CENTROS DE ENSEÑANZAS.xlsx`). Nueva sección y pestaña del panel **Escuelas**; al agendar,
+> el examen médico se pide en un centro médico y el curso en una escuela (con la categoría A2, B1 o C1). La versión de Auto Más quedó guardada en la etiqueta git `cda-auto-mas-v1`.
+> Lo que sigue describe la página; donde dice «sedes» hoy son los CDA aliados.
+
+Página web de **renueva.com** (tecnomecánica en 4 CDA aliados, examen médico para la licencia en 5 centros de reconocimiento y cursos en 3 escuelas de conducción, en Bogotá y la Sabana), con
 **panel de administración** para cambiar el contenido sin tocar código. Hecha por CENFIA entre el 1 y el 10 de noviembre de 2026.
 
 - **Web publicada:** https://cda-auto-mas.vercel.app
 - **Panel:** https://cda-auto-mas.vercel.app/admin (usuario y contraseña en `docs/ACCESOS.md`; cámbiala en «Mi cuenta»)
-- **Código:** repositorio privado `trabajos-de-cenfia`, carpeta `cda/cda-web`, rama `cambio/cda-web`
+- **Código:** repositorio privado `trabajos-de-cenfia`, carpeta `cda/cda-web`, rama `cambio/renueva`
 
 ---
 
@@ -105,19 +111,20 @@ bash publicar.sh     # publica en Vercel (pide la sesión de Vercel iniciada)
 
 ## 4. Imágenes y créditos
 
-- **Fotos de las 9 sedes:** del Excel `CDA.xlsx` que mandó el cliente.
-- **Logo de Auto Más:** tomado de https://cda-automas-tecnomecanica.netlify.app.
+- **Logo de renueva.com:** imagen que mandó el cliente (fondo quitado y versión en blanco para el modo oscuro, hechas por CENFIA).
+- Los Excel no traen fotos: los CDA salen con una ficha de color; se les puede subir foto desde el panel.
 - **Foto del carro:** «2020 Renault Logan Intens (Colombia) side view», de Autosdeprimera, licencia CC BY 3.0, Wikimedia Commons; fondo recortado por CENFIA. El crédito está en el pie de la página.
 - **Logos de pago:** PSE (pse.com.co), Visa y Mastercard (Wikimedia Commons), Addi (co.addi.com), Sistecrédito (su app oficial). Son marcas de sus dueños.
 - **Mapas:** © OpenStreetMap y © Esri (atribución en el mapa).
 
 ## 5. Pendiente de confirmar con el cliente
 
-- **Precios** de tecnomecánica y peritaje: son de ejemplo.
-- **CRC**: los que dicen «(ejemplo)» son inventados; hay que poner los reales en el panel.
-- **Teléfono, WhatsApp, correo, horario y redes** en el panel publicado (el teléfono (601) 626 3583 y las redes de @automascda salen de la web de referencia; confirmar).
-- **Sede Puente Aranda · Montevideo:** en el Excel tiene la misma dirección que Alcalá; falta la correcta.
-- **Ubicación exacta** de cada sede (hoy es aproximada).
+- **Guiar Salud:** en el Excel el combo ($130.000) vale menos que el sencillo ($150.000); confirmar si está al revés.
+- **Qué incluye el «combo»** del examen médico, para explicarlo en la página.
+- **Precios de las escuelas** (el Excel no los trae) y teléfono de cada escuela.
+- **Correo, horario y redes** (el teléfono y WhatsApp son 316 832 6535, del Excel).
+- **Fotos** de los CDA y las escuelas (opcional).
+- **Ubicación exacta** de cada lugar en el mapa (hoy es aproximada; se corrige en el panel).
 - **Enlaces de pago** (pasarela, Addi, Sistecrédito) y enlace del SOAT.
 - **Contraseña del panel:** cambiarla antes de entregarlo.
 - **Bot de WhatsApp:** crear la app en Meta y un número de WhatsApp Business para el negocio (o decidir conectar el bot de CENFIA).

@@ -40,13 +40,14 @@ function menu() {
   return [
     'Escribe el número de lo que necesitas:',
     '1. Precios',
-    '2. Sedes y direcciones',
+    '2. CDA aliados y direcciones',
     '3. ¿Cuándo me toca la revisión?',
     '4. Agendar una cita',
-    '5. CRC cercanos (examen para la licencia)',
+    '5. Examen médico para la licencia (CRC)',
     '6. Formas de pago y cuotas',
     '7. Horario',
     '8. Hablar con un asesor',
+    '9. Escuelas de conducción',
   ].join('\n');
 }
 
@@ -56,7 +57,7 @@ function textoPrecios(d) {
     lineas.push(`*${s.nombre}*`);
     for (const p of s.precios) lineas.push(`• ${p.etiqueta}: ${pesos(p.valor)}`);
   }
-  return lineas.length ? `${lineas.join('\n')}\n\nEl SOAT tiene el valor que fija la ley según tu vehículo.` : 'Escríbenos y te damos el precio para tu vehículo.';
+  return lineas.length ? `${lineas.join('\n')}\n\nEl SOAT tiene el valor que fija la ley según tu vehículo. El curso de conducción se cotiza según la categoría.` : 'Escríbenos y te damos el precio para tu vehículo.';
 }
 
 function textoSedes(d) {
@@ -68,8 +69,17 @@ function textoSedes(d) {
 
 function textoCrc(d, sitio) {
   const centros = d.centros.filter((c) => c.visible !== false).slice(0, 6);
-  if (!centros.length) return 'Pronto tendremos la lista de CRC cercanos.';
-  return `Los CRC (Centros de Reconocimiento de Conductores) expiden el certificado para sacar o renovar la licencia:\n\n${centros.map((c) => `*${c.nombre}*\n${c.direccion}`).join('\n\n')}${sitio ? `\n\nVe el más cercano a ti en el mapa: ${sitio}/#crc` : ''}`;
+  if (!centros.length) return 'Pronto tendremos la lista de centros médicos.';
+  const valores = (c) => [c.sencillo ? `sencillo ${pesos(c.sencillo)}` : '', c.combo ? `combo ${pesos(c.combo)}` : ''].filter(Boolean).join(' · ');
+  const lista = centros.map((c) => `*${c.nombre}*\n${c.direccion}${valores(c) ? `\n${valores(c)}` : ''}`).join('\n\n');
+  return `El examen médico para sacar o renovar la licencia se hace en un CRC (Centro de Reconocimiento de Conductores). Nuestros aliados:\n\n${lista}${sitio ? `\n\nVe el más cercano a ti en el mapa: ${sitio}/#crc` : ''}`;
+}
+
+function textoEscuelas(d, sitio) {
+  const escuelas = d.escuelas.filter((e) => e.visible !== false);
+  if (!escuelas.length) return 'Pronto tendremos la lista de escuelas de conducción.';
+  const lista = escuelas.map((e) => `*${e.nombre}*\n${e.direccion}\nCategorías: ${e.categorias.join(', ')}`).join('\n\n');
+  return `Escuelas de conducción aliadas:\n\n${lista}${sitio ? `\n\nAgenda tu curso: ${sitio}/#agendar` : ''}`;
 }
 
 function textoPagos(d) {
@@ -127,9 +137,10 @@ export function responder(texto, conversacion, { sitio = '' } = {}) {
 
   const es = (n, ...palabras) => t === String(n) || palabras.some((p) => t.includes(p));
   if (es(1, 'precio', 'tarifa', 'cuanto', 'valor', 'costo')) return `${textoPrecios(d)}\n\nEscribe 4 para agendar o 0 para ver el menú.`;
-  if (es(2, 'sede', 'direccion', 'donde', 'ubicacion', 'queda')) return `Tenemos ${d.sedes.filter((s) => s.visible !== false).length} sedes:\n\n${textoSedes(d)}\n\nEscribe 4 para agendar o 0 para ver el menú.`;
+  if (es(2, 'sede', 'cda', 'direccion', 'donde', 'ubicacion', 'queda')) return `Tenemos ${d.sedes.filter((s) => s.visible !== false).length} CDA aliados para la tecnomecánica:\n\n${textoSedes(d)}\n\nEscribe 4 para agendar o 0 para ver el menú.`;
   if (es(3, 'placa', 'vence', 'cuando me toca', 'toca la revision')) return 'Escríbeme tu placa y la fecha de matrícula (está en la licencia de tránsito). Si ya hiciste alguna revisión, agrega la fecha de la última.\n\nEjemplo: ABC123 15/03/2021 10/04/2025';
-  if (es(4, 'agendar', 'cita', 'reservar', 'turno')) return `Agenda tu revisión en un minuto${enlaceAgenda ? ` aquí: ${enlaceAgenda}` : ' en nuestra página'}.\nEliges la sede, el día y cómo pagar; te confirmamos la hora por este chat.`;
+  if (es(4, 'agendar', 'cita', 'reservar', 'turno')) return `Agenda tu revisión en un minuto${enlaceAgenda ? ` aquí: ${enlaceAgenda}` : ' en nuestra página'}.\nEliges el servicio, el centro, el día y cómo pagar; te confirmamos la hora por este chat.`;
+  if (es(9, 'escuela', 'curso', 'clases', 'aprender', 'categoria')) return `${textoEscuelas(d, sitio)}\n\nEscribe 0 para ver el menú.`;
   if (es(5, 'crc', 'licencia', 'examen', 'medico')) return textoCrc(d, sitio);
   if (es(6, 'pago', 'pagar', 'cuota', 'addi', 'sistecredito', 'pse', 'tarjeta')) return `${textoPagos(d)}\n\nEscribe 0 para ver el menú.`;
   if (es(7, 'horario', 'hora', 'abren', 'cierran', 'atienden')) return `${d.config.horario}\n\nEscribe 0 para ver el menú.`;
@@ -264,7 +275,7 @@ async function avisarExterno(evento, solicitud) {
 
 const describir = (s) => {
   const d = db();
-  const sede = d.sedes.find((x) => x.id === s.sedeId)?.nombre || '';
+  const sede = [...d.sedes, ...d.centros, ...d.escuelas].find((x) => x.id === s.sedeId)?.nombre || '';
   const servicio = d.servicios.find((x) => x.id === s.servicio)?.nombre || s.servicio;
   return { sede, servicio };
 };
@@ -275,7 +286,7 @@ export async function avisarNuevaSolicitud(s) {
   const { sede, servicio } = describir(s);
   if (b.modo === 'externo') return avisarExterno('solicitud.nueva', { ...s, sede, servicioNombre: servicio });
   if (b.avisarSolicitudes && b.cloud.numeroAviso) {
-    const texto = `Nueva cita ${s.codigo}: ${s.nombre} (${s.telefono}), ${servicio}${s.placa ? `, placa ${s.placa}` : ''}, sede ${sede}${s.fecha ? `, día ${s.fecha}` : ''}.`;
+    const texto = `Nueva cita ${s.codigo}: ${s.nombre} (${s.telefono}), ${servicio}${s.placa ? `, placa ${s.placa}` : ''}, en ${sede}${s.fecha ? `, día ${s.fecha}` : ''}.`;
     await enviarAviso(b.cloud.numeroAviso, texto, [s.codigo, `${s.nombre} · ${servicio} · ${sede}`]).catch(() => {});
   }
 }
@@ -287,7 +298,7 @@ export async function avisarCambioEstado(s) {
   if (b.modo === 'externo') return avisarExterno('solicitud.estado', { ...s, sede, servicioNombre: servicio });
   if (s.estado === 'confirmada' && b.confirmarCliente) {
     const tel = s.telefono.replace(/\D/g, '').replace(/^(3\d{9})$/, '57$1');
-    const texto = `Hola ${s.nombre}, tu cita en ${db().config.nombre} quedó confirmada. Código ${s.codigo}, ${servicio}${s.placa ? ` para la placa ${s.placa}` : ''}, sede ${sede}${s.fecha ? ` el ${s.fecha}` : ''}. Lleva la licencia de tránsito y el SOAT vigente.`;
+    const texto = `Hola ${s.nombre}, tu cita en ${db().config.nombre} quedó confirmada. Código ${s.codigo}, ${servicio}${s.placa ? ` para la placa ${s.placa}` : ''}, en ${sede}${s.fecha ? ` el ${s.fecha}` : ''}. ${s.servicio === 'crc' ? 'Lleva tu cédula y gafas o lentes si los usas.' : s.servicio === 'curso' ? 'Lleva tu cédula.' : 'Lleva la licencia de tránsito y el SOAT vigente.'}`;
     try {
       await enviarAviso(tel, texto, [s.nombre, `${s.codigo} · ${servicio} · ${sede}${s.fecha ? ` · ${s.fecha}` : ''}`]);
       anotar(conversacionDe(tel, s.nombre), 'bot', texto);

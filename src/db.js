@@ -12,10 +12,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { crearSemilla } from './semilla.js';
+import { crearSemilla, VERSION_DATOS } from './semilla.js';
 
 const ARCHIVO = path.resolve(process.env.DB_FILE || 'datos/db.json');
-const COLECCIONES = ['usuarios', 'servicios', 'sedes', 'centros', 'preguntas', 'solicitudes', 'fotos', 'conversaciones', 'clientes', 'cotizaciones', 'sesiones', 'actividad', 'bloqueos'];
+const COLECCIONES = ['usuarios', 'servicios', 'sedes', 'centros', 'escuelas', 'preguntas', 'solicitudes', 'fotos', 'conversaciones', 'clientes', 'cotizaciones', 'sesiones', 'actividad', 'bloqueos'];
 export const EN_NUBE = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const PREFIJO = 'cda-auto-mas/db-';
 const VERSIONES = 5;
@@ -38,9 +38,13 @@ function completar(d) {
   return d;
 }
 
+// Datos de una versión vieja de la página (p. ej. los de CDA Auto Más, antes de renueva.com): se rehacen con la semilla nueva.
+const vieja = (d) => (d.version || 1) < VERSION_DATOS;
+
 function cargarArchivo() {
-  if (fs.existsSync(ARCHIVO)) datos = completar(JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')));
-  else reiniciar();
+  if (!fs.existsSync(ARCHIVO)) return reiniciar();
+  datos = completar(JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')));
+  if (vieja(datos)) reiniciar();
 }
 
 export function reiniciar() {
@@ -117,6 +121,11 @@ export async function sincronizar() {
   if (!r.ok) throw new Error(`No se pudieron leer los datos (${r.status}).`);
   datos = completar(JSON.parse(descifrar(await r.text())));
   versionCargada = ultimo.pathname;
+  if (vieja(datos)) {
+    datos = completar(crearSemilla());
+    guardar();
+    await pendiente;
+  }
 }
 
 export const nuevoId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 10);

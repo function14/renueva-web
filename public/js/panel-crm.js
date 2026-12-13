@@ -65,7 +65,9 @@ let filtroCitas = { estado: 'activas', cuando: 'todas', q: '' };
 function formularioCita(ctx, cita = null, despues) {
   const { api, avisar, esc, base } = ctx;
   const v = (x) => esc(x ?? '');
-  const opcionesSede = (cat, sel) => base.sedes.filter((s) => !cat || s.categorias.includes(cat)).map((s) => `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(s.nombre)}</option>`).join('');
+  // Lugares según el servicio: examen médico → centros médicos, curso → escuelas, lo demás → CDA (que atiendan el vehículo).
+  const TIPO = { crc: 'centros', curso: 'escuelas' };
+  const opcionesSede = (cat, sel, servicio = '') => base.sedes.filter((s) => (servicio ? s.tipo === (TIPO[servicio] || 'sedes') : true) && (s.tipo !== 'sedes' || !cat || s.categorias.includes(cat))).map((s) => `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(s.nombre)}</option>`).join('');
   const d = ventana(cita ? `Cita ${esc(cita.codigo)}` : 'Nueva cita', `<form id="f-cita" class="formulario">
     ${cita ? `<p class="nota-ayuda"><strong>${esc(cita.nombre)}</strong> · <a href="${wa(cita.telefono)}" target="_blank" rel="noopener">${esc(cita.telefono)}</a>${cita.placa ? ` · <span class="placa-mini">${esc(cita.placa)}</span>` : ''}</p>` : `
     <div class="rejilla">
@@ -77,7 +79,7 @@ function formularioCita(ctx, cita = null, despues) {
       <label class="campo">Forma de pago<select name="pago">${Object.entries(base.pagos).filter(([, p]) => p.activo).map(([k, p]) => `<option value="${k}">${esc(p.nombre)}</option>`).join('')}</select></label>
     </div>`}
     <div class="rejilla">
-      <label class="campo">Sede<select name="sedeId">${opcionesSede(cita ? '' : 'liviano', cita?.sedeId)}</select></label>
+      <label class="campo">Lugar<select name="sedeId">${opcionesSede(cita ? '' : 'liviano', cita?.sedeId, cita ? '' : 'tecnomecanica')}</select></label>
       <label class="campo">Estado<select name="estado">${Object.entries(ESTADOS_CITA).map(([k, n]) => `<option value="${k}"${(cita?.estado || 'confirmada') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="campo">Día<input type="date" name="fecha" value="${v(cita?.fecha)}"></label>
       <label class="campo">Hora<input type="time" name="hora" value="${v(cita?.hora)}" step="900"></label>
@@ -89,8 +91,8 @@ function formularioCita(ctx, cita = null, despues) {
   </form>`);
   const f = $('#f-cita', d);
   // Al cambiar el tipo de vehículo, solo se ofrecen las sedes que lo atienden.
-  f.categoria?.addEventListener('change', () => { f.sedeId.innerHTML = opcionesSede(f.categoria.value); });
-  f.servicio?.addEventListener('change', () => { const crc = f.servicio.value === 'crc'; f.placa.closest('.campo').hidden = crc; f.categoria.closest('.campo').hidden = crc; f.sedeId.innerHTML = opcionesSede(crc ? '' : f.categoria.value); });
+  f.categoria?.addEventListener('change', () => { f.sedeId.innerHTML = opcionesSede(f.categoria.value, '', f.servicio.value); });
+  f.servicio?.addEventListener('change', () => { const sinVehiculo = ['crc', 'curso'].includes(f.servicio.value); f.placa.closest('.campo').hidden = sinVehiculo; f.categoria.closest('.campo').hidden = sinVehiculo; f.sedeId.innerHTML = opcionesSede(sinVehiculo ? '' : f.categoria.value, '', f.servicio.value); });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const datos = Object.fromEntries(new FormData(f));
@@ -131,7 +133,7 @@ export async function vistaCitas(ctx) {
       <input class="buscar" type="search" id="buscar-citas" placeholder="Buscar nombre, placa, celular o código" value="${esc(filtroCitas.q)}">
     </div>
     ${lista.length ? `<div class="tabla-envoltura"><table>
-      <thead><tr><th>Día y hora</th><th>Cliente</th><th>Vehículo</th><th>Servicio y sede</th><th>Pago</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Día y hora</th><th>Cliente</th><th>Vehículo</th><th>Servicio y lugar</th><th>Pago</th><th>Estado</th><th></th></tr></thead>
       <tbody>${lista.map((s) => `<tr>
         <td><strong>${dia(s.fecha)}</strong><small>${s.hora || 'Sin hora'} · ${esc(s.codigo)}</small></td>
         <td><strong>${esc(s.nombre)}</strong><small><a href="${wa(s.telefono)}" target="_blank" rel="noopener">${esc(s.telefono)}</a> · ${{ web: 'Página', bot: 'Bot', panel: 'Panel' }[s.origen] || 'Página'}</small></td>
