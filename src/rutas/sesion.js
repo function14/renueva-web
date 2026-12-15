@@ -22,7 +22,7 @@ sesion.post('/ingresar', async (req, res) => {
     guardar();
     // Pequeña espera en cada intento fallido: hace muy lento probar contraseñas al azar.
     await new Promise((r) => setTimeout(r, 600));
-    return res.status(bloqueado ? 429 : 401).json({ error: bloqueado ? 'Demasiados intentos fallidos. Espera 5 minutos y vuelve a intentarlo.' : 'Correo o contraseña incorrectos.' });
+    return res.status(bloqueado ? 429 : 401).json({ error: bloqueado ? 'Demasiados intentos fallidos. Espera 1 minuto y vuelve a intentarlo.' : 'Correo o contraseña incorrectos.' });
   }
   limpiarFallos(claves);
   abrirSesion(req, res, usuario);

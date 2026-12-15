@@ -12,7 +12,7 @@
 >
 > **Entrada al panel desde la web.** Botón **Ingresar** arriba a la derecha (en celular, el ícono de persona) → pantalla de ingreso con la marca.
 > El servidor ya no entrega el panel (`/admin`) sin una sesión válida: lleva a `/ingresar`. Cada intento fallido tarda un poco más en responder
-> (frena a quien pruebe contraseñas). Se mantiene todo lo de seguridad tipo CENFIA: bloqueo tras 5 intentos, sesión de 8 h que se cierra al cerrar
+> (frena a quien pruebe contraseñas). Se mantiene todo lo de seguridad tipo CENFIA: bloqueo de 1 minuto tras 5 intentos, sesión de 8 h que se cierra al cerrar
 > el navegador, roles, clave para Usuarios, registro de actividad, cabeceras anti-marco y rechazo de peticiones de otros sitios.
 > Lo que sigue describe la página; donde dice «sedes» hoy son los CDA aliados.
 

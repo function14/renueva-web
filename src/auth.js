@@ -3,7 +3,7 @@
 //   (SHA-256), así que se pueden cerrar en cualquier momento y una copia de los datos no sirve para entrar.
 // - La sesión vence tras 8 horas sin actividad y al cerrar el navegador (cookie sin fecha). Al cerrar la
 //   pestaña, la página avisa y la sesión muere en 20 segundos (si solo se recargó, revive al usarse).
-// - 5 contraseñas equivocadas desde la misma IP o para la misma cuenta → bloqueo de 5 minutos.
+// - 5 contraseñas equivocadas desde la misma IP o para la misma cuenta → bloqueo de 1 minuto.
 // - Roles: «admin» (todo) y «asesor» (citas, clientes, cotizaciones y chats; no toca la página ni la configuración).
 // - Las secciones delicadas (usuarios, bot) piden otra vez la clave y quedan abiertas 10 minutos.
 // - Cada acción importante queda en el registro de actividad.
@@ -14,7 +14,7 @@ export const ROLES = ['admin', 'asesor'];
 const INACTIVIDAD_MS = 8 * 60 * 60 * 1000;
 const CIERRE_PESTANA_MS = 20 * 1000;
 const MAX_FALLOS = 5;
-const BLOQUEO_MS = 5 * 60 * 1000;
+const BLOQUEO_MS = 60 * 1000;
 export const DESBLOQUEO_MS = 10 * 60 * 1000;
 const MAX_ACTIVIDAD = 1000;
 const COOKIE = 'cda_sesion';

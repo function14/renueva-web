@@ -464,7 +464,7 @@ export async function vistaSeguridad(ctx) {
       <h2>Protecciones activas</h2>
       <ul class="lista-check">
         <li>La sesión se cierra tras 8 horas sin usar el panel, al cerrar el navegador y 20 segundos después de cerrar la pestaña.</li>
-        <li>5 contraseñas equivocadas bloquean el ingreso por 5 minutos (por equipo y por cuenta).</li>
+        <li>5 contraseñas equivocadas bloquean el ingreso por 1 minuto (por equipo y por cuenta).</li>
         <li>Contraseñas guardadas cifradas (scrypt); los datos y los tokens del bot se guardan cifrados.</li>
         <li>Usuarios y roles: los asesores no pueden cambiar la página ni la configuración.</li>
         <li>La sección Usuarios pide la contraseña otra vez y se cierra a los 10 minutos.</li>
