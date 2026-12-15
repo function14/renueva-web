@@ -67,6 +67,16 @@ async function recargar() {
   pintar();
 }
 
+// Pastilla «WhatsApp conectado / desconectado» del menú (como en CENFIA).
+function pildoraWa(estado) {
+  const p = $('#est-wa');
+  p.hidden = estado === null;
+  const ok = estado === 'conectado';
+  p.className = `pildora-wa ${ok ? 'ok' : 'mal'}`;
+  p.innerHTML = `<span class="punto-vivo"></span>WhatsApp ${ok ? 'conectado' : 'desconectado'}`;
+}
+addEventListener('wa-estado', (e) => pildoraWa(e.detail));
+
 // Burbujas del menú: citas nuevas y mensajes sin leer.
 async function contadores() {
   try {
@@ -75,8 +85,13 @@ async function contadores() {
     poner('#cuenta-nuevas', r.citasNuevas);
     poner('#cuenta-chats', r.chatsSinLeer);
   } catch { /* se intenta de nuevo en el próximo ciclo */ }
+  try {
+    const w = await api('/admin/bot/whatsapp/resumen');
+    pildoraWa(w.modo === 'qr' ? w.estado : null);
+  } catch { /* sin conexión */ }
 }
 setInterval(() => { if (!document.hidden) contadores(); }, 30000);
+$('#est-wa')?.addEventListener('click', () => { if (base?.yo?.rol === 'admin') document.querySelector('[data-tab="bot"]')?.click(); });
 
 // Cambia de pestaña (o abre un detalle dentro de ella).
 function ir(tab, detalle = null) {

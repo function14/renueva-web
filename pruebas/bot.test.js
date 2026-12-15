@@ -118,3 +118,49 @@ test('un bot externo lee los datos y agenda con su clave', async () => {
   assert.equal(cita.estado, 201);
   assert.ok(db().solicitudes.some((s) => s.origen === 'bot'));
 });
+
+test('WhatsApp con código QR (como CENFIA): el conector informa el QR, contesta mensajes y envía lo del panel', async () => {
+  // Elegir la conexión con QR y encender el bot
+  const conf = await pedir('/admin/bot', { method: 'PUT', body: { activo: true, modo: 'qr', numeroAviso: '573009998877' } });
+  assert.equal(conf.estado, 200);
+  const secreto = conf.json.qr.secreto;
+  const con = (ruta, body, clave = secreto) => pedir('/conector' + ruta, { method: 'POST', body, headers: { authorization: `Bearer ${clave}` } });
+  assert.equal((await con('/estado', { estado: 'esperando' }, 'clave-mala')).estado, 401);
+
+  assert.equal((await pedir('/admin/bot/whatsapp')).json.estado, 'sin-conector');
+  assert.equal((await con('/estado', { estado: 'esperando', qr: '2@abc,def,ghi' })).estado, 200);
+  const esperando = (await pedir('/admin/bot/whatsapp')).json;
+  assert.equal(esperando.estado, 'esperando');
+  assert.match(esperando.qr, /^data:image\/png;base64,/, 'el panel recibe el QR como imagen');
+
+  await con('/estado', { estado: 'conectado', numero: '573168326535' });
+  const conectado = (await pedir('/admin/bot/whatsapp')).json;
+  assert.equal(conectado.estado, 'conectado');
+  assert.equal(conectado.numero, '573168326535');
+  assert.equal(conectado.qr, null);
+
+  // Mensaje de un cliente → respuesta del bot y chat guardado
+  const r = await con('/mensaje', { telefono: '573005556677', nombre: 'Luis', texto: 'hola', id: 'm1' });
+  assert.match(r.json.respuesta, /1/);
+  assert.equal((await con('/mensaje', { telefono: '573005556677', texto: 'hola', id: 'm1' })).json.respuesta, null, 'no contesta dos veces el mismo mensaje');
+  const chat = db().conversaciones.find((c) => c.telefono === '573005556677');
+  assert.ok(chat && chat.mensajes.length === 2);
+
+  // Un asesor responde desde el panel → queda en cola y el conector lo recoge y lo marca enviado
+  assert.equal((await pedir(`/admin/bot/conversaciones/${chat.id}/responder`, { method: 'POST', body: { texto: 'Hola Luis, te ayudo' } })).estado, 200);
+  const latido = (await con('/estado', { estado: 'conectado', numero: '573168326535' })).json;
+  const m = latido.salida.find((x) => x.texto === 'Hola Luis, te ayudo');
+  assert.ok(m && m.telefono === '573005556677');
+  await con('/enviados', { ids: [m.id] });
+  assert.ok(!(await con('/estado', { estado: 'conectado' })).json.salida.some((x) => x.id === m.id));
+
+  // Reconectar y vincular de nuevo (este pide la contraseña)
+  assert.equal((await pedir('/admin/bot/whatsapp/reconectar', { method: 'POST' })).estado, 200);
+  assert.equal((await con('/estado', { estado: 'conectado' })).json.orden, 'reconectar');
+  assert.equal((await pedir('/admin/bot/whatsapp/desvincular', { method: 'POST', body: { clave: 'mala' } })).estado, 400);
+  assert.equal((await pedir('/admin/bot/whatsapp/desvincular', { method: 'POST', body: { clave: 'renueva2026' } })).estado, 200);
+  assert.equal((await con('/estado', { estado: 'conectado' })).json.orden, 'desvincular');
+
+  // El secreto del conector nunca sale a la página pública
+  assert.ok(!JSON.stringify((await pedir('/sitio')).json).includes(secreto));
+});

@@ -2,9 +2,10 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { db, guardar } from '../db.js';
-import { requiere, registrar } from '../auth.js';
+import QRCode from 'qrcode';
+import { requiere, registrar, claveMaestraCorrecta, minutosBloqueo, anotarFallo, limpiarFallos, ipDe } from '../auth.js';
 import { exigir, texto } from '../negocio.js';
-import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu } from '../bot.js';
+import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu, estadoQr, recibirEstadoConector, marcarEnviados, mensajeConector } from '../bot.js';
 import { crearSolicitud } from './publico.js';
 
 // ---------- Webhook de Meta (WhatsApp Cloud API) ----------
@@ -28,6 +29,25 @@ whatsapp.post('/webhook', async (req, res) => {
   await procesarWebhookMeta(req.body, req);
   res.json({ ok: true });
 });
+
+// ---------- Conector de WhatsApp con QR (programa en el computador del negocio) ----------
+export const conector = Router();
+
+conector.use((req, res, next) => {
+  const b = configBot();
+  const clave = (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const esperada = b.qr.secreto;
+  const ok = b.modo === 'qr' && clave.length === esperada.length && crypto.timingSafeEqual(Buffer.from(clave), Buffer.from(esperada));
+  if (!ok) return res.status(401).json({ error: 'Clave del conector inválida, o en el panel no está elegida la conexión con código QR.' });
+  next();
+});
+
+conector.post('/estado', (req, res) => res.json(recibirEstadoConector(req.body)));
+conector.post('/enviados', (req, res) => {
+  marcarEnviados(Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 50) : [], Array.isArray(req.body?.errores) ? req.body.errores.slice(0, 50) : []);
+  res.json({ ok: true });
+});
+conector.post('/mensaje', async (req, res) => res.json({ respuesta: await mensajeConector(req.body || {}, req) }));
 
 // ---------- API para un bot externo (por ejemplo el bot de CENFIA) ----------
 export const botApi = Router();
@@ -83,13 +103,15 @@ adminBot.put('/', soloAdmin, (req, res) => {
   const b = configBot();
   const c = req.body || {};
   if ('activo' in c) b.activo = bool(c.activo);
-  if (['cloud', 'externo'].includes(c.modo)) b.modo = c.modo;
+  if (['qr', 'cloud', 'externo'].includes(c.modo)) b.modo = c.modo;
+  if ('numeroAviso' in c) b.cloud.numeroAviso = texto(c.numeroAviso, 20).replace(/\D/g, '');
+  if (c.qr?.nuevoSecreto) b.qr.secreto = crypto.randomBytes(24).toString('hex');
   if ('bienvenida' in c) b.bienvenida = texto(c.bienvenida, 400) || b.bienvenida;
   if ('avisarSolicitudes' in c) b.avisarSolicitudes = bool(c.avisarSolicitudes);
   if ('confirmarCliente' in c) b.confirmarCliente = bool(c.confirmarCliente);
   if (c.cloud) {
     b.cloud.telefonoId = texto(c.cloud.telefonoId, 40).replace(/\D/g, '');
-    b.cloud.numeroAviso = texto(c.cloud.numeroAviso, 20).replace(/\D/g, '');
+    if ('numeroAviso' in c.cloud) b.cloud.numeroAviso = texto(c.cloud.numeroAviso, 20).replace(/\D/g, '');
     b.cloud.plantilla = texto(c.cloud.plantilla, 80).replace(/[^a-z0-9_]/gi, '').toLowerCase();
     b.cloud.idiomaPlantilla = texto(c.cloud.idiomaPlantilla, 10) || 'es';
     // Los secretos solo se cambian si se escribe uno nuevo (el panel nunca los recibe completos).
@@ -111,9 +133,55 @@ adminBot.put('/', soloAdmin, (req, res) => {
   res.json(configParaPanel(req));
 });
 
-// Mensaje de prueba: al número de avisos (oficial) o un evento de prueba al bot propio.
+// ---------- Conexión de WhatsApp con QR, vista desde el panel (igual que en CENFIA) ----------
+adminBot.get('/whatsapp/resumen', (_req, res) => {
+  const b = configBot();
+  res.json({ modo: b.modo, activo: b.activo, estado: b.modo === 'qr' ? estadoQr().estado : null });
+});
+
+adminBot.get('/whatsapp', soloAdmin, async (_req, res) => {
+  const e = estadoQr();
+  res.json({ ...e, qr: e.qr ? await QRCode.toDataURL(e.qr, { margin: 1, width: 260 }) : null, pendientes: configBot().qr.salida.length });
+});
+
+adminBot.post('/whatsapp/reconectar', soloAdmin, (req, res) => {
+  const q = configBot().qr;
+  exigir(estadoQr().estado !== 'sin-conector', 'El conector todavía no está encendido en el computador del bot.');
+  q.orden = 'reconectar';
+  registrar(req, 'Pidió reconectar WhatsApp');
+  guardar();
+  res.json({ ok: true, mensaje: 'Reconectando. En unos 20 segundos se actualiza el estado.' });
+});
+
+// Vincular de nuevo cierra la sesión del celular: pide otra vez la contraseña (como en CENFIA).
+adminBot.post('/whatsapp/desvincular', soloAdmin, (req, res) => {
+  const claves = [`desvincular:${ipDe(req)}`];
+  const espera = minutosBloqueo(claves);
+  if (espera) return res.status(429).json({ error: `Demasiados intentos. Espera ${espera} ${espera === 1 ? 'minuto' : 'minutos'}.` });
+  if (!claveMaestraCorrecta(req, String(req.body?.clave || ''))) {
+    anotarFallo(claves);
+    registrar(req, 'Contraseña incorrecta al vincular WhatsApp de nuevo');
+    guardar();
+    return res.status(400).json({ error: 'La contraseña no es correcta.' });
+  }
+  limpiarFallos(claves);
+  exigir(estadoQr().estado !== 'sin-conector', 'El conector todavía no está encendido en el computador del bot.');
+  configBot().qr.orden = 'desvincular';
+  registrar(req, 'Desvinculó WhatsApp para vincular de nuevo');
+  guardar();
+  res.json({ ok: true, mensaje: 'Sesión cerrada. En unos 20 segundos aparecerá el código QR para vincular.' });
+});
+
+// Mensaje de prueba: al número de avisos (oficial o QR) o un evento de prueba al bot propio.
 adminBot.post('/prueba', soloAdmin, async (req, res) => {
   const b = configBot();
+  if (b.modo === 'qr') {
+    exigir(b.cloud.numeroAviso, 'Escribe primero el número que recibe los avisos.');
+    exigir(b.activo, 'Enciende el bot y guarda antes de probar.');
+    await enviarWhatsApp(b.cloud.numeroAviso, `Prueba del bot de ${db().config.nombre}: ¡la conexión con WhatsApp funciona!`);
+    guardar();
+    return res.json({ ok: true, mensaje: estadoQr().estado === 'conectado' ? 'Mensaje de prueba enviado. Llega en unos segundos al número de avisos.' : 'WhatsApp no está conectado: el mensaje se enviará cuando se vuelva a vincular.' });
+  }
   if (b.modo === 'cloud') {
     exigir(b.cloud.numeroAviso, 'Escribe primero el número que recibe los avisos.');
     await enviarWhatsApp(b.cloud.numeroAviso, `Prueba del bot de ${db().config.nombre}: ¡la conexión con WhatsApp funciona!`);

@@ -29,7 +29,7 @@ crm.get('/base', (req, res) => {
       ...d.escuelas.map(({ id: i, nombre: n, direccion }) => ({ id: i, nombre: n, categorias: [], direccion, tipo: 'escuelas' })),
     ],
     pagos: Object.fromEntries(Object.entries(d.config.pagos || {}).map(([k, p]) => [k, { nombre: p.nombre, activo: p.activo }])),
-    botCloud: Boolean(configBot().activo && configBot().modo === 'cloud'),
+    botCloud: Boolean(configBot().activo && ['cloud', 'qr'].includes(configBot().modo)),
   });
 });
 
@@ -221,7 +221,7 @@ crm.post('/cotizaciones/:id/enviar', async (req, res) => {
   const c = d.clientes.find((x) => x.id === q.clienteId);
   exigir(c, 'La cotización no tiene cliente.');
   const b = configBot();
-  exigir(b.activo && b.modo === 'cloud', 'El WhatsApp oficial no está conectado.');
+  exigir(b.activo && ['cloud', 'qr'].includes(b.modo), 'El WhatsApp no está conectado en «Bot de WhatsApp».');
   await enviarWhatsApp(c.telefono, texto(req.body?.texto, 3500));
   if (q.estado === 'borrador') q.estado = 'enviada';
   registrar(req, 'Envió una cotización por WhatsApp', `${q.numero} · ${c.nombre}`);

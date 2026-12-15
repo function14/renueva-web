@@ -5,6 +5,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let estado = null;          // { config, conversaciones, menu }
 let abierta = null;         // conversación abierta { id, mensajes, ... }
 let refresco = null;
+let sondeoWa = null;
 
 export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {}) {
   const { soloChats = false, botCloud = false, abrir: abrirAl, alLeer, irA } = opciones;
@@ -30,12 +31,120 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
   function vistaEstado(c) {
     const listo = c.activo && c.listo;
     const texto = !c.activo ? 'Apagado: el bot no contesta ni envía avisos.'
-      : !c.listo ? 'Encendido, pero falta completar la conexión.'
-      : c.modo === 'cloud' ? 'Conectado a WhatsApp oficial (Meta).' : 'Conectado a tu propio bot.';
+      : !c.listo ? (c.modo === 'qr' ? 'Bot encendido, pero WhatsApp no está conectado.' : 'Encendido, pero falta completar la conexión.')
+      : c.modo === 'qr' ? 'Bot encendido y WhatsApp conectado.' : c.modo === 'cloud' ? 'Conectado a WhatsApp oficial (Meta).' : 'Conectado a tu propio bot.';
     return `<div class="bot-estado ${listo ? 'ok' : c.activo ? 'medio' : 'apagado'}">
       <span class="bot-luz" aria-hidden="true"></span>
       <div><strong>${texto}</strong>
         <small>Última actividad: ${fecha(c.ultimaActividad)}${c.ultimoError ? ` · <span class="bot-error">Último problema (${fecha(c.ultimoError.fecha)}): ${v(c.ultimoError.mensaje)}</span>` : ''}</small></div>
+    </div>`;
+  }
+
+  // ---------- Conexión con QR: mismo formato que el panel de CENFIA ----------
+  function vistaConexionWa() {
+    return `<section class="conexion-wa">
+      <div class="tarjeta-wa" id="tarjeta-wa">${tarjetaWa({ estado: 'cargando' })}</div>
+      <div class="acciones acciones-wa">
+        <button type="button" class="boton boton-claro" id="wa-reconectar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Reconectar</button>
+        <button type="button" class="boton boton-peligro-claro" id="wa-desvincular"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Vincular de nuevo</button>
+      </div>
+      <p class="nota-ayuda wa-ayuda">
+        <b>Reconectar</b>: reinicia la conexión con la misma sesión. Úsalo si WhatsApp se trabó o dice «desconectado». El estado se actualiza solo en unos 20 segundos.<br>
+        <b>Vincular de nuevo</b>: cierra la sesión actual y muestra un código nuevo para vincular el celular. Úsalo si el celular se desvinculó o quieres cambiar de celular. Pide tu contraseña.<br>
+        Si el celular desvincula el bot, este se reinicia solo y el código para vincular aparece aquí automáticamente.
+      </p>
+      <dialog class="dialogo" id="wa-dialogo">
+        <form method="dialog" id="wa-dialogo-form">
+          <h2 id="wa-dialogo-titulo"></h2>
+          <p id="wa-dialogo-texto"></p>
+          <label class="campo" id="wa-dialogo-clave" hidden>Escribe tu contraseña para confirmar<input type="password" name="clave" autocomplete="current-password"></label>
+          <p class="error" id="wa-dialogo-error" role="alert"></p>
+          <div class="acciones"><button class="boton boton-claro" value="cancelar" formnovalidate>Cancelar</button><button class="boton" value="ok" id="wa-dialogo-ok">Confirmar</button></div>
+        </form>
+      </dialog>
+    </section>`;
+  }
+
+  const fotoEstado = (tipo) => `<div class="foto-estado"><img src="/img/foto-whatsapp.webp" alt="" width="216" height="216"><span class="punto-e ${tipo}"></span></div>`;
+  function tarjetaWa(e) {
+    const desde = e.desde ? fecha(e.desde) : '';
+    if (e.estado === 'cargando') return `${fotoEstado('espera')}<div class="datos"><div class="estado-grande espera">Consultando…</div></div>`;
+    if (e.estado === 'reiniciando') return `${fotoEstado('espera')}<div class="datos"><div class="estado-grande espera">Reiniciando la conexión…</div><div>El estado vuelve solo en unos segundos. No cierres esta página.</div></div>`;
+    if (e.estado === 'conectado') return `${fotoEstado('ok')}<div class="datos"><div class="estado-grande ok">Conectado</div>
+      <div>Número: <b>+${v(e.numero)}</b></div><div class="suave">Conectado desde: ${desde}</div>${e.pendientes ? `<div class="suave">${e.pendientes} mensaje(s) enviándose…</div>` : ''}</div>`;
+    if (e.estado === 'esperando' && (e.qr || e.codigo)) return `${fotoEstado('espera')}<div class="datos"><div class="estado-grande espera">Esperando vinculación</div>
+      ${e.codigo ? `<div>En el celular del negocio: WhatsApp → ⋮ → <b>Dispositivos vinculados</b> → <b>Vincular un dispositivo</b> → <b>Vincular con el número de teléfono</b> y escribe:</div>
+        <div class="codigo">${v(e.codigo.slice(0, 4))}-${v(e.codigo.slice(4))}</div>`
+        : '<div>En el celular del negocio: WhatsApp → ⋮ → <b>Dispositivos vinculados</b> → <b>Vincular un dispositivo</b> y escanea este código:</div>'}
+      </div>${e.qr ? `<img class="qr" src="${e.qr}" width="220" height="220" alt="Código QR para vincular WhatsApp">` : ''}`;
+    if (e.estado === 'sin-conector') return `${fotoEstado('apagado')}<div class="datos"><div class="estado-grande mal">Sin conectar</div>
+      <div>${v(e.detalle)}</div><div class="suave">Sigue los pasos de «Preparar el computador del bot», más abajo. Cuando el conector se encienda, aquí aparece el código QR.</div></div>`;
+    const mal = e.estado === 'desconectado';
+    return `${fotoEstado(mal ? 'mal' : 'espera')}<div class="datos"><div class="estado-grande ${mal ? 'mal' : 'espera'}">${mal ? 'Desconectado' : 'Conectando…'}</div>
+      ${e.detalle ? `<div>${v(e.detalle)}</div>` : ''}${desde ? `<div class="suave">Desde: ${desde}</div>` : ''}
+      <div style="margin-top:6px">Si tarda más de 3 minutos, toca <b>Reconectar</b>. Si el computador está apagado, enciéndelo y abre el conector.</div></div>`;
+  }
+
+  let reiniciandoWa = 0;
+  async function actualizarWa() {
+    const t = $('#tarjeta-wa', contenido);
+    if (!t || contenido.dataset.vista !== marca) return false;
+    try {
+      const e = await api('/admin/bot/whatsapp');
+      if (reiniciandoWa > Date.now() && e.estado === 'conectado') return true; // aún no informa el reinicio
+      reiniciandoWa = 0;
+      dispatchEvent(new CustomEvent('wa-estado', { detail: e.estado }));
+      const nuevo = tarjetaWa(e);
+      if (t.dataset.firma !== nuevo) { t.innerHTML = nuevo; t.dataset.firma = nuevo; t.classList.remove('entra'); void t.offsetWidth; t.classList.add('entra'); }
+    } catch { /* sin conexión: se intenta otra vez */ }
+    return true;
+  }
+
+  function preguntarWa({ titulo, texto, conClave }) {
+    const d = $('#wa-dialogo', contenido);
+    $('#wa-dialogo-titulo', d).textContent = titulo;
+    $('#wa-dialogo-texto', d).textContent = texto;
+    $('#wa-dialogo-clave', d).hidden = !conClave;
+    $('#wa-dialogo-error', d).textContent = '';
+    d.querySelector('[name=clave]').value = '';
+    d.showModal();
+    if (conClave) d.querySelector('[name=clave]').focus();
+    return new Promise((ok) => d.addEventListener('close', () => ok(d.returnValue === 'ok' ? (d.querySelector('[name=clave]').value || true) : null), { once: true }));
+  }
+
+  function conectarWa() {
+    if (!$('#tarjeta-wa', contenido)) return;
+    $('#wa-reconectar', contenido).addEventListener('click', async () => {
+      if (!(await preguntarWa({ titulo: '¿Reconectar WhatsApp?', texto: 'La conexión se reinicia (unos 20 segundos). Durante ese tiempo el bot no responderá mensajes.' }))) return;
+      try { const r = await api('/admin/bot/whatsapp/reconectar', { method: 'POST' }); avisar(r.mensaje); reiniciandoWa = Date.now() + 15000; $('#tarjeta-wa', contenido).innerHTML = tarjetaWa({ estado: 'reiniciando' }); }
+      catch (err) { avisar(err.message, true); }
+    });
+    $('#wa-desvincular', contenido).addEventListener('click', async () => {
+      const clave = await preguntarWa({ titulo: '¿Vincular WhatsApp de nuevo?', texto: 'Se CIERRA la sesión actual: el bot dejará de responder hasta que vincules el celular con el código nuevo que aparecerá aquí. Úsalo solo si el celular se desvinculó o quieres cambiar de celular.', conClave: true });
+      if (!clave || clave === true) return clave === true && avisar('Escribe tu contraseña para confirmar.', true);
+      try { const r = await api('/admin/bot/whatsapp/desvincular', { method: 'POST', body: { clave } }); avisar(r.mensaje); reiniciandoWa = Date.now() + 15000; $('#tarjeta-wa', contenido).innerHTML = tarjetaWa({ estado: 'reiniciando' }); }
+      catch (err) { avisar(err.message, true); }
+    });
+    clearInterval(sondeoWa);
+    actualizarWa();
+    sondeoWa = setInterval(async () => { if (document.hidden) return; if (!(await actualizarWa())) clearInterval(sondeoWa); }, 4000);
+  }
+
+  function vistaQr(c) {
+    return `<div class="tarjeta" data-modo-panel="qr">
+      <h2>Preparar el computador del bot</h2>
+      <p class="nota-ayuda">El WhatsApp vinculado con QR necesita un computador que quede encendido (como el bot de CENFIA). Ahí corre el <b>conector</b>, que está en la carpeta <code>conector-whatsapp</code> del proyecto.</p>
+      <ol class="pasos-guia">
+        <li>Elige <b>WhatsApp con código QR</b>, enciende el bot y pulsa <b>Guardar</b>.</li>
+        <li><b>En el computador:</b> copia <code>.env.ejemplo</code> como <code>.env</code> y pega la dirección y la clave de abajo.</li>
+        <li><b>En el computador:</b> doble clic en <code>INICIAR-CONECTOR.bat</code> y deja abierta la ventana negra.</li>
+        <li><b>En el celular del negocio:</b> WhatsApp → ⋮ → <b>Dispositivos vinculados</b> → <b>Vincular un dispositivo</b> y escanea el código que aparece arriba.</li>
+      </ol>
+      <div class="rejilla">
+        ${campoCopiar('WEB_URL (dirección de la página)', c.qr.web)}
+        ${campoCopiar('CONECTOR_CLAVE (clave del conector)', c.qr.secreto, '(no la compartas)')}
+        <div class="campo">Clave nueva<label class="casilla"><input type="checkbox" name="qr.nuevoSecreto"> Generar una clave nueva al guardar (el conector deja de funcionar hasta poner la nueva)</label></div>
+      </div>
     </div>`;
   }
 
@@ -54,7 +163,6 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
         <label class="campo">Identificador del número de teléfono<input name="cloud.telefonoId" value="${v(c.cloud.telefonoId)}" inputmode="numeric" placeholder="Ej. 123456789012345"></label>
         <label class="campo">Token de acceso <small>(se guarda oculto)</small><input name="cloud.token" type="password" autocomplete="off" value="${v(c.cloud.token)}" placeholder="EAAG…"></label>
         <label class="campo">Clave secreta de la app <small>(recomendada)</small><input name="cloud.appSecret" type="password" autocomplete="off" value="${v(c.cloud.appSecret)}"></label>
-        <label class="campo">Número que recibe los avisos <small>(con 57, sin espacios)</small><input name="cloud.numeroAviso" value="${v(c.cloud.numeroAviso)}" inputmode="numeric" placeholder="573001234567"></label>
         <label class="campo">Plantilla para escribir primero <small>(opcional)</small><input name="cloud.plantilla" value="${v(c.cloud.plantilla)}" placeholder="aviso_cita"></label>
         <label class="campo">Idioma de la plantilla<input name="cloud.idiomaPlantilla" value="${v(c.cloud.idiomaPlantilla)}" placeholder="es"></label>
       </div>
@@ -97,7 +205,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
           <span class="chat-fecha">${fecha(c.actualizada)}</span>
         </button></li>`).join('')}</ul>
         <div class="chat-panel">${abierta ? vistaChat() : '<p class="vacio">Elige una conversación para verla y responder.</p>'}</div>
-      </div>` : `<p class="vacio">Todavía no hay conversaciones. ${estado.config.modo === 'cloud' ? 'Aparecen aquí cuando alguien le escribe al número de WhatsApp conectado.' : 'Aparecen aquí cuando se conecta el WhatsApp oficial en «Bot de WhatsApp». (Si usas tu propio bot, sus chats se ven en ese bot.)'}</p>`}
+      </div>` : `<p class="vacio">Todavía no hay conversaciones. ${['cloud', 'qr'].includes(estado.config.modo) ? 'Aparecen aquí cuando alguien le escribe al número de WhatsApp conectado.' : 'Aparecen aquí cuando se conecta WhatsApp en «Bot de WhatsApp». (Si usas tu propio bot, sus chats se ven en ese bot.)'}</p>`}
     </div>`;
   }
 
@@ -114,7 +222,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
         </div>
       </div>
       <ol class="chat-mensajes">${c.mensajes.map((m) => `<li class="msg ${m.de}"><span class="msg-de">${quien[m.de] || m.de}</span><p>${v(m.texto).replace(/\n/g, '<br>')}</p><time>${fecha(m.fecha)}</time></li>`).join('')}</ol>
-      ${estado.config.modo === 'cloud' ? `<form class="chat-responder" id="f-responder">
+      ${['cloud', 'qr'].includes(estado.config.modo) ? `<form class="chat-responder" id="f-responder">
         <textarea name="texto" rows="2" placeholder="Escribe tu respuesta…" required></textarea>
         <button class="boton" type="submit">Enviar</button>
       </form>
@@ -125,30 +233,34 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
     if (contenido.dataset.vista !== marca) return; // se cambió de pestaña
     if (soloChats) {
       contenido.innerHTML = `<div class="cabeza"><div><h1>Chats</h1><p>Lo que tus clientes escriben al WhatsApp conectado. Responde tú o deja que conteste el bot.</p></div></div>
-        ${botCloud ? '' : '<p class="ejemplo">El WhatsApp oficial no está conectado: puedes leer los chats guardados, pero no responder desde aquí. Un administrador lo conecta en «Bot de WhatsApp».</p>'}
+        ${botCloud ? '' : '<p class="ejemplo">WhatsApp no está conectado: puedes leer los chats guardados, pero no responder desde aquí. Un administrador lo conecta en «Bot de WhatsApp».</p>'}
         ${vistaConversaciones()}`;
       conectarEventos();
       return;
     }
     const c = estado.config;
     contenido.innerHTML = `
-      <div class="cabeza"><div><h1>Bot de WhatsApp</h1><p>Conecta un número de WhatsApp para que conteste solo las preguntas de tus clientes y te avise de las citas nuevas.</p></div></div>
-      ${vistaEstado(c)}
+      <div class="cabeza"><div><h1>${c.modo === 'qr' ? 'Conexión de WhatsApp' : 'Bot de WhatsApp'}</h1><p>Conecta un número de WhatsApp para que conteste solo las preguntas de tus clientes y te avise de las citas nuevas.</p></div></div>
+      ${c.modo === 'qr' ? vistaConexionWa() : vistaEstado(c)}
       <form id="f-bot">
         <div class="tarjeta">
           <div class="tarjeta-cabeza"><h2>Conexión</h2><label class="interruptor"><input type="checkbox" name="activo"${c.activo ? ' checked' : ''}><span></span> Bot encendido</label></div>
           <div class="modos" role="radiogroup" aria-label="Forma de conectar">
+            <label class="modo"><input type="radio" name="modo" value="qr"${c.modo === 'qr' ? ' checked' : ''}>
+              <span><b>WhatsApp con código QR</b>Como el bot de CENFIA: vinculas el WhatsApp del negocio escaneando un código QR con el celular. El bot contesta solo y los chats se ven y responden desde el panel. Necesita un computador encendido con el conector.</span></label>
             <label class="modo"><input type="radio" name="modo" value="cloud"${c.modo === 'cloud' ? ' checked' : ''}>
               <span><b>WhatsApp oficial (Meta)</b>La página contesta sola con un menú: precios, sedes, cuándo te toca la revisión, citas, CRC, pagos y horario. No necesita un servidor encendido.</span></label>
             <label class="modo"><input type="radio" name="modo" value="externo"${c.modo === 'externo' ? ' checked' : ''}>
               <span><b>Mi propio bot</b>Conecta un bot que ya tengas (por ejemplo el bot con inteligencia artificial de CENFIA). La página le avisa de las citas y el bot puede agendar.</span></label>
           </div>
         </div>
+        ${vistaQr(c)}
         ${vistaCloud(c)}
         ${vistaExterno(c)}
         <div class="tarjeta">
           <h2>Mensajes</h2>
           <label class="campo">Saludo del bot <small>({nombre} se cambia por el nombre del negocio)</small><textarea name="bienvenida" rows="2">${v(c.bienvenida)}</textarea></label>
+          <label class="campo">Número que recibe los avisos <small>(con 57, sin espacios; ahí llegan las citas nuevas y cuando alguien pide un asesor)</small><input name="numeroAviso" value="${v(c.numeroAviso)}" inputmode="numeric" placeholder="573001234567"></label>
           <div class="acciones">
             <label class="casilla"><input type="checkbox" name="avisarSolicitudes"${c.avisarSolicitudes ? ' checked' : ''}> Avisarme por WhatsApp cada cita nueva</label>
             <label class="casilla"><input type="checkbox" name="confirmarCliente"${c.confirmarCliente ? ' checked' : ''}> Escribirle al cliente cuando confirme su cita</label>
@@ -163,6 +275,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
       <div class="tarjeta"><div class="tarjeta-cabeza"><h2>Conversaciones</h2><button type="button" class="boton boton-claro" id="ir-chats">Abrir Chats</button></div><p class="nota-ayuda">Las conversaciones con tus clientes están en la pestaña «Chats», donde también las ven los asesores.</p></div>`;
     mostrarModo();
     conectarEventos();
+    conectarWa();
   }
 
   function mostrarModo() {
@@ -175,7 +288,9 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
     return {
       activo: f.get('activo') === 'on', modo: f.get('modo'), bienvenida: f.get('bienvenida'),
       avisarSolicitudes: f.get('avisarSolicitudes') === 'on', confirmarCliente: f.get('confirmarCliente') === 'on',
-      cloud: { telefonoId: f.get('cloud.telefonoId'), token: f.get('cloud.token'), appSecret: f.get('cloud.appSecret'), numeroAviso: f.get('cloud.numeroAviso'), plantilla: f.get('cloud.plantilla'), idiomaPlantilla: f.get('cloud.idiomaPlantilla') },
+      numeroAviso: f.get('numeroAviso'),
+      qr: { nuevoSecreto: f.get('qr.nuevoSecreto') === 'on' },
+      cloud: { telefonoId: f.get('cloud.telefonoId'), token: f.get('cloud.token'), appSecret: f.get('cloud.appSecret'), plantilla: f.get('cloud.plantilla'), idiomaPlantilla: f.get('cloud.idiomaPlantilla') },
       externo: { url: f.get('externo.url'), nuevoSecreto: f.get('externo.nuevoSecreto') === 'on' },
     };
   }

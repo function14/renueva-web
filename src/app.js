@@ -8,7 +8,7 @@ import { ErrorNegocio } from './negocio.js';
 import { publico } from './rutas/publico.js';
 import { sesion } from './rutas/sesion.js';
 import { admin } from './rutas/admin.js';
-import { whatsapp, botApi, adminBot } from './rutas/bot.js';
+import { whatsapp, botApi, adminBot, conector } from './rutas/bot.js';
 import { crm, usuarios, seguridad } from './rutas/crm.js';
 import { guardar } from './db.js';
 
@@ -72,6 +72,7 @@ export function crearApp() {
   app.use('/api', publico);
   app.use('/api/sesion', sesion);
   app.use('/api/whatsapp', whatsapp);
+  app.use('/api/conector', conector);
   app.use('/api/bot', botApi);
   app.use('/api/admin/bot', adminBot);
   app.use('/api/crm', crm);

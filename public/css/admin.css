@@ -344,3 +344,39 @@ body[data-rol='asesor'] [data-rol='admin'] { display: none !important; }
 .ingreso-seguridad li { padding-left: 22px; position: relative; }
 .ingreso-seguridad li::before { content: ''; position: absolute; left: 0; top: 3px; width: 13px; height: 13px; border-radius: 4px; background: color-mix(in srgb, var(--naranja) 18%, transparent); box-shadow: inset 0 0 0 1.5px var(--naranja); }
 @media (max-width: 860px) { .ingreso { grid-template-columns: 1fr; } .ingreso-lado { display: none; } }
+
+/* ---------- Conexión de WhatsApp (mismo formato que el panel de CENFIA) ---------- */
+.conexion-wa { margin-bottom: 18px; }
+.tarjeta-wa { background: var(--panel); border: 1px solid #e3e8f0; border-radius: 18px; padding: 22px; box-shadow: 0 10px 30px -18px rgba(13, 40, 80, 0.35); display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.tarjeta-wa.entra { animation: wa-entra 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes wa-entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tarjeta-wa .datos { flex: 1; min-width: 220px; display: grid; gap: 4px; }
+.tarjeta-wa .estado-grande { font-size: 20px; font-weight: 800; }
+.tarjeta-wa .ok { color: #16a34a; } .tarjeta-wa .mal { color: #dc2626; } .tarjeta-wa .espera { color: #d97706; }
+.tarjeta-wa .suave { color: var(--suave); font-size: 14px; }
+.tarjeta-wa .codigo { font-size: 34px; font-weight: 800; letter-spacing: 6px; color: var(--naranja); margin: 8px 0; }
+.tarjeta-wa img.qr { background: #fff; padding: 8px; border: 1.5px solid #e3e8f0; border-radius: 10px; }
+.foto-estado { position: relative; width: 108px; height: 108px; flex: none; }
+.foto-estado img { width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
+.punto-e { position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; border: 4px solid var(--panel); background: #9aa4b2; }
+.punto-e.ok { background: #16a34a; } .punto-e.mal { background: #dc2626; } .punto-e.espera { background: #f59e0b; } .punto-e.apagado { background: #cbd5e1; }
+.punto-e.espera, .punto-e.ok { box-shadow: 0 0 0 0 currentColor; animation: pulso-e 2s ease-out 3; }
+@keyframes pulso-e { 0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45); } 100% { box-shadow: 0 0 0 12px rgba(22, 163, 74, 0); } }
+.acciones-wa { display: flex; gap: 10px; flex-wrap: wrap; }
+.acciones-wa .boton svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-right: 8px; vertical-align: -3px; }
+.wa-ayuda { font-size: 13px; line-height: 1.6; margin-top: 10px; }
+.boton-peligro-claro { background: #fff; color: #dc2626; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #dc2626 40%, transparent); }
+.boton-peligro-claro:hover { background: color-mix(in srgb, #dc2626 8%, #fff); box-shadow: inset 0 0 0 1.5px #dc2626, 0 8px 18px -8px rgba(220, 38, 38, 0.45); }
+.dialogo { border: 0; border-radius: 18px; padding: 26px; width: min(460px, calc(100vw - 32px)); box-shadow: 0 30px 80px -20px rgba(10, 22, 38, 0.5); }
+.dialogo::backdrop { background: rgba(10, 22, 38, 0.45); backdrop-filter: blur(2px); }
+.dialogo[open] { animation: wa-entra 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.dialogo form { display: grid; gap: 14px; }
+.dialogo h2 { font-size: 20px; }
+.dialogo p { color: var(--suave); line-height: 1.5; }
+.dialogo .acciones { justify-content: flex-end; }
+.pildora-wa { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 8px 12px; border-radius: 999px; border: 0; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; background: rgba(255, 255, 255, 0.08); color: #fff; text-align: left; }
+.pildora-wa .punto-vivo { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+.pildora-wa.ok { color: #4ade80; } .pildora-wa.mal { color: #f87171; }
+.pildora-wa.ok .punto-vivo { animation: pulso-e 2s ease-out infinite; }
+@media (max-width: 600px) { .tarjeta-wa { padding: 18px; gap: 16px; } .foto-estado { width: 84px; height: 84px; } .tarjeta-wa img.qr { width: 100%; max-width: 260px; height: auto; } }
+@media (prefers-reduced-motion: reduce) { .tarjeta-wa.entra, .dialogo[open], .punto-e, .pildora-wa .punto-vivo { animation: none !important; } }

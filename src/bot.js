@@ -1,4 +1,9 @@
-// Bot de WhatsApp de la página. Dos formas de conectarlo (se eligen en el panel, pestaña «Bot de WhatsApp»):
+// Bot de WhatsApp de la página. Tres formas de conectarlo (se eligen en el panel, pestaña «Bot de WhatsApp»):
+//
+// 0. «qr» (como el bot de CENFIA): el celular del negocio se vincula escaneando un código QR. Lo hace un pequeño
+//    programa, el «conector» (carpeta conector-whatsapp/), que corre en un computador encendido. El conector le
+//    cuenta a la página su estado y el QR (/api/conector/estado), le pasa cada mensaje (/api/conector/mensaje) y
+//    recoge los mensajes que hay que enviar (respuestas de asesores, avisos de citas).
 //
 // 1. «cloud»: WhatsApp oficial de Meta (Cloud API). Meta llama a /api/whatsapp/webhook con cada mensaje y
 //    esta página contesta con un menú usando los mismos datos del panel (precios, sedes, CRC, pagos…).
@@ -20,11 +25,16 @@ export function configBot() {
   c.bot ??= {};
   const b = c.bot;
   b.activo ??= false;
-  b.modo ??= 'cloud';
+  b.modo ??= 'qr';
+  b.qr ??= {};
+  b.qr.secreto ||= crypto.randomBytes(24).toString('hex');
+  b.qr.salida ??= [];
   b.cloud ??= {};
   b.cloud.verifyToken ||= crypto.randomBytes(12).toString('hex');
   b.externo ??= {};
   b.externo.secreto ||= crypto.randomBytes(24).toString('hex');
+  // Una sola vez: si el bot nunca se configuró con Meta ni con un bot propio, queda elegida la conexión con QR (como CENFIA).
+  if (!b.qrPorDefecto) { if (!b.activo && !b.cloud.token && !b.externo.url) b.modo = 'qr'; b.qrPorDefecto = true; }
   b.bienvenida ??= '¡Hola! Soy el asistente de {nombre}. Te ayudo con tu revisión técnico-mecánica.';
   b.avisarSolicitudes ??= true;
   b.confirmarCliente ??= true;
@@ -184,6 +194,7 @@ export function verificarFirmaMeta(cuerpoCrudo, firma, appSecret) {
 
 export async function enviarWhatsApp(telefono, contenido) {
   const b = configBot();
+  if (b.modo === 'qr') return ponerEnSalida(telefono, typeof contenido === 'string' ? contenido : '');
   const { telefonoId, token } = b.cloud;
   if (!telefonoId || !token) throw new Error('Falta el ID del número o el token de Meta.');
   const cuerpo = typeof contenido === 'string'
@@ -211,7 +222,7 @@ export async function enviarWhatsApp(telefono, contenido) {
 // Mensaje que inicia el negocio (aviso al admin o confirmación al cliente): plantilla si hay una configurada.
 async function enviarAviso(telefono, texto, parametros) {
   const { plantilla, idiomaPlantilla } = configBot().cloud;
-  if (plantilla) {
+  if (plantilla && configBot().modo === 'cloud') {
     return enviarWhatsApp(telefono, {
       type: 'template',
       template: { name: plantilla, language: { code: idiomaPlantilla || 'es' }, components: [{ type: 'body', parameters: parametros.map((p) => ({ type: 'text', text: String(p).slice(0, 200) })) }] },
@@ -259,7 +270,84 @@ export async function procesarWebhookMeta(cuerpo, req) {
   return contestados;
 }
 
-// ---------- Avisos de citas (los dos modos) ----------
+// ---------- Modo «qr» (conector con WhatsApp vinculado por QR) ----------
+const LATIDO_MS = 45 * 1000; // si el conector no da señales en 45 s, el panel lo muestra desconectado
+
+function ponerEnSalida(telefono, texto) {
+  const b = configBot();
+  const tel = String(telefono).replace(/\D/g, '');
+  if (!tel || !texto) throw new Error('Falta el número o el mensaje.');
+  if (!b.activo) throw new Error('El bot está apagado en el panel.');
+  if (estadoQr().estado !== 'conectado') b.ultimoError = { fecha: new Date().toISOString(), mensaje: 'WhatsApp no está conectado: el mensaje se enviará cuando se vuelva a conectar.' };
+  b.qr.salida.push({ id: nuevoId(), telefono: tel, texto: texto.slice(0, 4000), fecha: new Date().toISOString() });
+  if (b.qr.salida.length > 100) b.qr.salida.splice(0, b.qr.salida.length - 100);
+  return { enCola: true };
+}
+
+// Estado visto por el panel: el último que informó el conector, o «desconectado» si dejó de dar señales.
+export function estadoQr() {
+  const q = configBot().qr;
+  const e = q.estado || {};
+  const vivo = q.latido && Date.now() - q.latido < LATIDO_MS;
+  if (!q.latido) return { estado: 'sin-conector', detalle: 'El conector todavía no se ha encendido en ningún computador.' };
+  if (!vivo) return { estado: 'desconectado', numero: e.numero || '', desde: new Date(q.latido).toISOString(), detalle: 'El computador del bot no responde (apagado, sin internet o el conector cerrado).' };
+  return { estado: e.estado || 'conectando', numero: e.numero || '', desde: e.desde || null, detalle: e.detalle || '', qr: e.qr || '', codigo: e.codigo || '' };
+}
+
+// El conector informa su estado cada pocos segundos; se le devuelven las órdenes del panel y los mensajes por enviar.
+export function recibirEstadoConector(cuerpo) {
+  const q = configBot().qr;
+  const antes = q.estado?.estado;
+  const estado = ['conectado', 'esperando', 'conectando', 'desconectado'].includes(cuerpo?.estado) ? cuerpo.estado : 'conectando';
+  q.estado = {
+    estado,
+    numero: String(cuerpo?.numero || '').replace(/\D/g, '').slice(0, 20),
+    qr: estado === 'esperando' ? String(cuerpo?.qr || '').slice(0, 1000) : '',
+    codigo: estado === 'esperando' ? String(cuerpo?.codigo || '').replace(/[^A-Z0-9]/gi, '').slice(0, 8) : '',
+    detalle: String(cuerpo?.detalle || '').slice(0, 200),
+    desde: antes === estado && q.estado?.desde ? q.estado.desde : new Date().toISOString(),
+  };
+  const guardarAhora = antes !== estado || !q.latido || Date.now() - q.latido > 60 * 1000 || q.orden || q.salida.length;
+  q.latido = Date.now();
+  const orden = q.orden || null;
+  q.orden = null;
+  if (guardarAhora) guardar();
+  return { orden, salida: q.salida.slice(0, 20) };
+}
+
+export function marcarEnviados(ids = [], errores = []) {
+  const b = configBot();
+  const listos = new Set([...ids, ...errores.map((e) => e.id)].map(String));
+  for (const e of errores) b.ultimoError = { fecha: new Date().toISOString(), mensaje: `No se pudo enviar un mensaje: ${String(e.mensaje || '').slice(0, 150)}` };
+  b.qr.salida = b.qr.salida.filter((m) => !listos.has(m.id));
+  guardar();
+}
+
+// Un mensaje que llegó al WhatsApp vinculado: se guarda en Chats y se devuelve la respuesta del bot (o null).
+export async function mensajeConector({ telefono, nombre, texto, tipo = 'text', id }, req) {
+  const b = configBot();
+  b.ultimaActividad = new Date().toISOString();
+  const tel = String(telefono || '').replace(/\D/g, '').slice(0, 20);
+  if (!tel) return null;
+  const c = conversacionDe(tel, String(nombre || '').slice(0, 80));
+  if (id && c.vistos?.includes(id)) return null;
+  if (id) c.vistos = [...(c.vistos || []).slice(-30), String(id)];
+  const t = String(texto || '').slice(0, 4000);
+  anotar(c, 'cliente', tipo === 'text' ? t : `[${tipo}]`);
+  let respuesta = null;
+  if (b.activo) {
+    respuesta = tipo === 'text' ? responder(t, c, { sitio: urlSitio(req) }) : (c.estado === 'asesor' ? null : `Por ahora solo leo mensajes de texto.\n\n${menu()}`);
+    if (respuesta) anotar(c, 'bot', respuesta);
+    if (c.estado === 'asesor' && c.pidioAsesor && !c.avisado && b.cloud.numeroAviso) {
+      c.avisado = true;
+      try { ponerEnSalida(b.cloud.numeroAviso, `${c.nombre || tel} pidió hablar con un asesor. Respóndele desde el panel (Chats).`); } catch { /* sin conexión */ }
+    }
+  }
+  guardar();
+  return respuesta;
+}
+
+// ---------- Avisos de citas (los tres modos) ----------
 async function avisarExterno(evento, solicitud) {
   const { url, secreto } = configBot().externo;
   if (!url) return;
@@ -321,9 +409,11 @@ export function configParaPanel(req) {
       webhook: `${urlSitio(req)}/api/whatsapp/webhook`,
     },
     externo: { url: b.externo.url || '', secreto: b.externo.secreto, info: `${urlSitio(req)}/api/bot/info`, solicitudes: `${urlSitio(req)}/api/bot/solicitudes` },
+    qr: { secreto: b.qr.secreto, web: urlSitio(req), pendientes: b.qr.salida.length },
+    numeroAviso: b.cloud.numeroAviso || '',
     ultimaActividad: b.ultimaActividad || null,
     ultimoError: b.ultimoError || null,
-    listo: b.modo === 'cloud' ? Boolean(b.cloud.telefonoId && b.cloud.token) : Boolean(b.externo.url),
+    listo: b.modo === 'qr' ? estadoQr().estado === 'conectado' : b.modo === 'cloud' ? Boolean(b.cloud.telefonoId && b.cloud.token) : Boolean(b.externo.url),
   };
 }
 

@@ -1,0 +1,13 @@
+{
+  "name": "conector-whatsapp-renueva",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vincula el WhatsApp del negocio con código QR y lo conecta con la página y el panel de renueva.com.",
+  "type": "module",
+  "main": "conector.js",
+  "scripts": { "start": "node conector.js" },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.34.7"
+  }
+}
