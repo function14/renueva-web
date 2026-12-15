@@ -9,6 +9,11 @@
 > y **Colores** (los 4 colores del logo, con vista previa; se aplican a la página y al panel). En **Servicios** ahora se agregan, eliminan y llevan foto; en CDA, escuelas y
 > secciones hay botón «Quitar foto». Botón **Ver la página** en el menú del panel y «Ver en la página» en cada pestaña. En la página, el botón redondo de WhatsApp pasó a
 > ser una **isla flotante** (aparece al bajar, se esconde en el pie; su texto se cambia en «Textos y fotos»). Los valores originales están en `public/js/textos-base.js`.
+>
+> **Entrada al panel desde la web.** Botón **Ingresar** arriba a la derecha (en celular, el ícono de persona) → pantalla de ingreso con la marca.
+> El servidor ya no entrega el panel (`/admin`) sin una sesión válida: lleva a `/ingresar`. Cada intento fallido tarda un poco más en responder
+> (frena a quien pruebe contraseñas). Se mantiene todo lo de seguridad tipo CENFIA: bloqueo tras 5 intentos, sesión de 8 h que se cierra al cerrar
+> el navegador, roles, clave para Usuarios, registro de actividad, cabeceras anti-marco y rechazo de peticiones de otros sitios.
 > Lo que sigue describe la página; donde dice «sedes» hoy son los CDA aliados.
 
 Página web de **renueva.com** (tecnomecánica en 4 CDA aliados, examen médico para la licencia en 5 centros de reconocimiento y cursos en 3 escuelas de conducción, en Bogotá y la Sabana), con

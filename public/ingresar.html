@@ -12,27 +12,54 @@
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body class="ingreso">
+  <aside class="ingreso-lado" aria-hidden="true">
+    <img src="/img/fotos/cda-linea.webp" alt="" width="1100" height="688">
+    <div class="ingreso-lado-texto">
+      <img src="/img/logo-renueva-blanco.png" alt="" width="849" height="286">
+      <p>Citas, clientes, cotizaciones, chats de WhatsApp y todo el contenido de la página, en un solo lugar.</p>
+    </div>
+  </aside>
   <main class="ingreso-caja">
+    <a class="volver-arriba" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6"/></svg>Volver a la página</a>
     <a class="ingreso-marca" href="/"><img src="/img/logo-renueva.png" alt="renueva.com" width="849" height="286"></a>
-    <h1>Panel de administración</h1>
-    <p>Citas, clientes, cotizaciones, chats de WhatsApp y el contenido de la página.</p>
+    <div>
+      <h1>Ingresar al panel</h1>
+      <p>Solo para el equipo de renueva.com.</p>
+    </div>
     <form id="form-ingreso" novalidate>
-      <label class="campo">Correo<input type="email" name="email" autocomplete="username" required autofocus></label>
-      <label class="campo">Contraseña<input type="password" name="clave" autocomplete="current-password" required></label>
+      <label class="campo">Correo<input type="email" name="email" autocomplete="username" required autofocus maxlength="120"></label>
+      <label class="campo">Contraseña
+        <span class="clave-caja"><input type="password" name="clave" id="clave" autocomplete="current-password" required maxlength="200">
+          <button type="button" class="ver-clave" id="ver-clave" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </span>
+      </label>
       <p class="error" id="error" role="alert"></p>
-      <button class="boton" type="submit">Entrar</button>
+      <button class="boton" type="submit"><span>Entrar</span></button>
     </form>
-    <a class="volver" href="/">Volver a la página</a>
+    <ul class="ingreso-seguridad">
+      <li>Conexión cifrada y sesión que se cierra sola tras 8 horas sin uso o al cerrar el navegador.</li>
+      <li>Tras 5 intentos fallidos el ingreso se bloquea 5 minutos.</li>
+      <li>Cada ingreso queda registrado con fecha, hora y dirección IP.</li>
+    </ul>
   </main>
   <script type="module">
     const form = document.getElementById('form-ingreso');
     if (new URLSearchParams(location.search).has('vencida')) document.getElementById('error').textContent = 'Tu sesión se cerró por seguridad. Vuelve a ingresar.';
     const sesion = await fetch('/api/sesion/yo');
     if (sesion.ok) location.replace('/admin');
+    const ver = document.getElementById('ver-clave');
+    ver.addEventListener('click', () => {
+      const campo = document.getElementById('clave');
+      const mostrar = campo.type === 'password';
+      campo.type = mostrar ? 'text' : 'password';
+      ver.setAttribute('aria-pressed', String(mostrar));
+      ver.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const boton = form.querySelector('button');
       boton.disabled = true;
+      boton.firstElementChild.textContent = 'Entrando…';
       document.getElementById('error').textContent = '';
       try {
         const r = await fetch('/api/sesion/ingresar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
@@ -43,6 +70,7 @@
         document.getElementById('error').textContent = err.message;
       } finally {
         boton.disabled = false;
+        boton.firstElementChild.textContent = 'Entrar';
       }
     });
   </script>

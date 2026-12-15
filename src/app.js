@@ -76,8 +76,15 @@ export function crearApp() {
 
   const pagina = (archivo) => (_req, res) => res.sendFile(path.join(PUBLICO, archivo));
   app.get('/', pagina('index.html'));
-  app.get('/ingresar', pagina('ingresar.html'));
-  app.get('/admin', pagina('admin.html'));
+  // El panel solo se entrega con una sesión válida; sin ella, a la pantalla de ingreso.
+  const sinCache = (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); };
+  app.get('/ingresar', sinCache, leerSesion, (req, res, next) => (req.usuario ? res.redirect(302, '/admin') : next()), pagina('ingresar.html'));
+  app.get('/admin', sinCache, leerSesion, (req, res, next) => {
+    if (req.renovar) guardar();
+    return req.usuario ? next() : res.redirect(302, '/ingresar');
+  }, pagina('admin.html'));
+  // Los archivos del panel no se abren por su nombre (siempre por /admin y /ingresar).
+  app.get(['/admin.html', '/ingresar.html'], (_req, res) => res.redirect(301, '/admin'));
   app.use(express.static(PUBLICO, { index: false }));
 
   app.use((err, _req, res, _next) => {

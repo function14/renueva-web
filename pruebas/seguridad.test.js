@@ -45,6 +45,21 @@ test('la sesión se guarda en el servidor: al salir la cookie ya no sirve', asyn
   assert.equal((await a('/crm/base')).estado, 401);
 });
 
+test('el panel no se entrega sin sesión: lleva a la pantalla de ingreso', async () => {
+  const raiz = base.slice(0, -4);
+  const sinSesion = await fetch(raiz + '/admin', { redirect: 'manual' });
+  assert.equal(sinSesion.status, 302);
+  assert.equal(sinSesion.headers.get('location'), '/ingresar');
+  assert.equal((await fetch(raiz + '/admin.html', { redirect: 'manual' })).status, 301, 'el archivo del panel no se abre por su nombre');
+  assert.equal((await fetch(raiz + '/ingresar', { redirect: 'manual' })).status, 200);
+  const r = await fetch(base + '/sesion/ingresar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ADMIN) });
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const conSesion = await fetch(raiz + '/admin', { headers: { cookie }, redirect: 'manual' });
+  assert.equal(conSesion.status, 200);
+  assert.equal(conSesion.headers.get('cache-control'), 'no-store');
+  assert.equal((await fetch(raiz + '/ingresar', { headers: { cookie }, redirect: 'manual' })).status, 302, 'con sesión abierta va directo al panel');
+});
+
 test('5 contraseñas equivocadas bloquean el ingreso', async () => {
   const a = navegador();
   for (let i = 0; i < 4; i++) assert.equal((await a('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'mala' } })).estado, 401);

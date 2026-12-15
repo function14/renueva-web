@@ -8,7 +8,7 @@ import {
 
 export const sesion = Router();
 
-sesion.post('/ingresar', (req, res) => {
+sesion.post('/ingresar', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 120);
   const claves = [`ip:${ipDe(req)}`, `cuenta:${email}`];
   const espera = minutosBloqueo(claves);
@@ -20,6 +20,8 @@ sesion.post('/ingresar', (req, res) => {
     req.usuarioIntento = email || '(vacío)';
     registrar(req, bloqueado ? 'Bloqueo por intentos fallidos' : 'Ingreso fallido', email);
     guardar();
+    // Pequeña espera en cada intento fallido: hace muy lento probar contraseñas al azar.
+    await new Promise((r) => setTimeout(r, 600));
     return res.status(bloqueado ? 429 : 401).json({ error: bloqueado ? 'Demasiados intentos fallidos. Espera 5 minutos y vuelve a intentarlo.' : 'Correo o contraseña incorrectos.' });
   }
   limpiarFallos(claves);

@@ -454,4 +454,7 @@ const EN = {
   "¿Tienes dudas?": "Questions?",
   "Escríbenos por WhatsApp": "Message us on WhatsApp",
   "Escribir por WhatsApp": "Message us on WhatsApp",
+  "Ingresar": "Sign in",
+  "Ingresar al panel": "Admin sign in",
+  "Ingresar al panel de administración": "Sign in to the admin panel",
 };
