@@ -60,6 +60,16 @@ test('el panel no se entrega sin sesión: lleva a la pantalla de ingreso', async
   assert.equal((await fetch(raiz + '/ingresar', { headers: { cookie }, redirect: 'manual' })).status, 302, 'con sesión abierta va directo al panel');
 });
 
+test('un bloqueo guardado con más tiempo se recorta a 1 minuto', async () => {
+  const ahora = Date.now();
+  db().bloqueos.push({ clave: 'cuenta:viejo@renueva.com', fallos: 5, hasta: ahora + 5 * 60000, ultimo: ahora });
+  const a = navegador();
+  const r = await a('/sesion/ingresar', { method: 'POST', body: { email: 'viejo@renueva.com', clave: 'x' } });
+  assert.equal(r.estado, 429);
+  assert.match(r.json.error, /Espera 1 minuto /);
+  db().bloqueos = db().bloqueos.filter((b) => b.clave !== 'cuenta:viejo@renueva.com');
+});
+
 test('5 contraseñas equivocadas bloquean el ingreso', async () => {
   const a = navegador();
   for (let i = 0; i < 4; i++) assert.equal((await a('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'mala' } })).estado, 401);

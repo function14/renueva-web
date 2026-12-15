@@ -64,7 +64,10 @@ function registroIntentos(clave) {
   const d = db();
   const ahora = Date.now();
   d.bloqueos = d.bloqueos.filter((b) => b.hasta > ahora || b.ultimo > ahora - BLOQUEO_MS * 3);
-  return d.bloqueos.find((b) => b.clave === clave);
+  const r = d.bloqueos.find((b) => b.clave === clave);
+  // Un bloqueo nunca dura más que BLOQUEO_MS desde el último intento (también los que se guardaron cuando duraba más).
+  if (r && r.hasta > r.ultimo + BLOQUEO_MS) r.hasta = r.ultimo + BLOQUEO_MS;
+  return r;
 }
 
 export function minutosBloqueo(claves) {

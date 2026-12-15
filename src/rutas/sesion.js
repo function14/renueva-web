@@ -12,7 +12,7 @@ sesion.post('/ingresar', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase().slice(0, 120);
   const claves = [`ip:${ipDe(req)}`, `cuenta:${email}`];
   const espera = minutosBloqueo(claves);
-  if (espera) return res.status(429).json({ error: `Demasiados intentos fallidos. Espera ${espera} minuto(s) y vuelve a intentarlo.` });
+  if (espera) return res.status(429).json({ error: `Demasiados intentos fallidos. Espera ${espera} ${espera === 1 ? 'minuto' : 'minutos'} y vuelve a intentarlo.` });
 
   const usuario = db().usuarios.find((u) => u.email === email);
   if (!usuario || !usuario.activo || !verificarClave(req.body?.clave || '', usuario.clave)) {
@@ -55,7 +55,7 @@ sesion.get('/yo', requiere(), (req, res) => {
 sesion.post('/desbloquear', requiere('admin'), (req, res) => {
   const claves = [`desbloqueo:${ipDe(req)}`];
   const espera = minutosBloqueo(claves);
-  if (espera) return res.status(429).json({ error: `Demasiados intentos. Espera ${espera} minuto(s).` });
+  if (espera) return res.status(429).json({ error: `Demasiados intentos. Espera ${espera} ${espera === 1 ? 'minuto' : 'minutos'}.` });
   if (!claveMaestraCorrecta(req, req.body?.clave || '')) {
     anotarFallo(claves);
     registrar(req, 'Clave incorrecta al abrir sección protegida');
