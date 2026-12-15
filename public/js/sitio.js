@@ -61,6 +61,12 @@ const ICONOS = {
 };
 // Textos (data-t), fotos (data-f) y colores que se cambian en el panel. Si no se cambiaron, quedan los de textos-base.js.
 const textoDe = (k) => sitio.config.textos?.[k] ?? TEXTOS[k];
+// Las fotos propias del sitio tienen versiones de 400 y 700 px: el navegador baja la que necesita.
+const PROPIA = /^\/img\/fotos\/([a-z0-9-]+)\.webp$/;
+const tamanos = (url, sizes = '(max-width: 700px) 92vw, 520px') => {
+  const m = PROPIA.exec(url || '');
+  return m ? ` srcset="/img/fotos/${m[1]}-400.webp 400w, /img/fotos/${m[1]}-700.webp 700w, ${url} 1100w" sizes="${sizes}"` : '';
+};
 const fotoDe = (k) => { const f = sitio.config.fotos?.[k]; return f === '-' ? '' : f || FOTOS[k] || ''; };
 function pintarEditables() {
   aplicarColores(sitio.config.colores);
@@ -74,7 +80,12 @@ function pintarEditables() {
   for (const img of $$('img[data-f]')) {
     const f = fotoDe(img.dataset.f);
     const caja = img.closest('figure, .paso-foto');
-    if (f) { img.src = f; if (caja) caja.hidden = false; } else if (caja) caja.hidden = true;
+    if (f) {
+      const m = PROPIA.exec(f);
+      if (m) { img.srcset = `/img/fotos/${m[1]}-400.webp 400w, /img/fotos/${m[1]}-700.webp 700w, ${f} 1100w`; img.sizes = img.sizes || '(max-width: 700px) 92vw, 520px'; } else img.removeAttribute('srcset');
+      img.src = f;
+      if (caja) caja.hidden = false;
+    } else if (caja) caja.hidden = true;
   }
   const crcFotos = $('.crc-fotos');
   if (crcFotos) crcFotos.hidden = !$$('figure:not([hidden])', crcFotos).length;
@@ -95,7 +106,7 @@ function pintarServicios() {
       : s.id === 'soat' && sitio.config.soat?.enlace ? `<a href="${esc(sitio.config.soat.enlace)}" target="_blank" rel="noopener">Cotizar mi SOAT</a>`
       : 'Valor según tarifa oficial';
     return `<article class="servicio servicio-${esc(s.id)} tarjeta-luz" data-inclinar>
-      ${fotoServicio(s) ? `<figure class="servicio-foto foto-rv"><img src="${esc(fotoServicio(s))}" alt="${esc(t(ALT_SERVICIO[s.id] || s.nombre))}" width="1100" height="688" loading="lazy" decoding="async"></figure>` : ''}
+      ${fotoServicio(s) ? `<figure class="servicio-foto foto-rv"><img src="${esc(fotoServicio(s))}"${tamanos(fotoServicio(s))} alt="${esc(t(ALT_SERVICIO[s.id] || s.nombre))}" width="1100" height="688" loading="lazy" decoding="async"></figure>` : ''}
       <span class="servicio-icono" aria-hidden="true">${ICONOS[s.id] || ICONOS.tecnomecanica}</span>
       <h3>${esc(s.nombre)}</h3>
       <p class="servicio-resumen">${esc(s.resumen)}</p>
@@ -132,13 +143,13 @@ const PASOS = {
 // Dibujos de cada forma de pago (planos, en los colores de cada marca).
 // Imagen de cada forma de pago: logos oficiales (en public/img/pagos) y, para el pago en el centro, un dibujo.
 const DIBUJOS = {
-  enLinea: `<div class="logos-pago"><span class="logo-ficha grande"><img src="/img/pagos/pse.jpg" alt="PSE" width="240" height="240"></span><span class="logo-ficha"><img src="/img/pagos/visa.svg" alt="Visa" width="120" height="39"></span><span class="logo-ficha"><img src="/img/pagos/mastercard.svg" alt="Mastercard" width="120" height="93"></span></div>`,
-  sistecredito: `<div class="logo-marca"><img class="logo-icono" src="/img/pagos/sistecredito.png" alt="Sistecrédito" width="512" height="512"><span class="logo-palabra">sistecrédito</span></div>`,
-  addi: `<div class="logo-marca"><span class="logo-ficha ancha"><img src="/img/pagos/addi.png" alt="Addi" width="522" height="210"></span><span class="logo-burbuja">A cuotas</span></div>`,
-  get enSede() { return `<figure class="pago-foto"><img src="${esc(fotoDe('pagoCentroFoto') || '/img/fotos/cda-sala.webp')}" alt="Sala de atención de un centro de revisión" width="1100" height="688" loading="lazy"><figcaption>Paga en el CDA, el centro médico o la escuela</figcaption></figure>`; },
+  enLinea: `<div class="logos-pago"><span class="logo-ficha grande"><img loading="lazy" decoding="async" src="/img/pagos/pse.webp" alt="PSE" width="240" height="240"></span><span class="logo-ficha"><img loading="lazy" decoding="async" src="/img/pagos/visa.svg" alt="Visa" width="120" height="39"></span><span class="logo-ficha"><img loading="lazy" decoding="async" src="/img/pagos/mastercard.svg" alt="Mastercard" width="120" height="93"></span></div>`,
+  sistecredito: `<div class="logo-marca"><img loading="lazy" decoding="async" class="logo-icono" src="/img/pagos/sistecredito.webp" alt="Sistecrédito" width="512" height="512"><span class="logo-palabra">sistecrédito</span></div>`,
+  addi: `<div class="logo-marca"><span class="logo-ficha ancha"><img loading="lazy" decoding="async" src="/img/pagos/addi.png" alt="Addi" width="522" height="210"></span><span class="logo-burbuja">A cuotas</span></div>`,
+  get enSede() { return `<figure class="pago-foto"><img loading="lazy" decoding="async" src="${esc(fotoDe('pagoCentroFoto') || '/img/fotos/cda-sala.webp')}"${tamanos(fotoDe('pagoCentroFoto') || '/img/fotos/cda-sala.webp', '(max-width: 700px) 92vw, 600px')} alt="Sala de atención de un centro de revisión" width="1100" height="688" loading="lazy"><figcaption>Paga en el CDA, el centro médico o la escuela</figcaption></figure>`; },
 };
 
-const MINI = { enLinea: '/img/pagos/pse.jpg', sistecredito: '/img/pagos/sistecredito.png', addi: '/img/pagos/addi.png' };
+const MINI = { enLinea: '/img/pagos/pse.webp', sistecredito: '/img/pagos/sistecredito.webp', addi: '/img/pagos/addi.png' };
 function pintarPagos() {
   const pagos = Object.entries(sitio.config.pagos);
   if (!pagos.length) { $('#pagos').hidden = true; return; }
@@ -148,7 +159,7 @@ function pintarPagos() {
     const accion = p.enlace
       ? `<a class="boton boton-pildora boton-naranja iman" href="${esc(p.enlace)}" target="_blank" rel="noopener"><span>${k === 'enLinea' ? 'Pagar ahora' : esc(t('Ir a {n}', { n: p.nombre }))}</span></a>`
       : `<a class="boton boton-pildora boton-naranja iman" href="#agendar" data-pago="${k}"><span>Agendar y pagar así</span></a>`;
-    return `<li class="pago pago-${k}${i === 0 ? ' activo' : ''}" id="pago-${k}" role="tabpanel" aria-roledescription="opción" aria-label="${esc(p.nombre)}">
+    return `<div class="pago pago-${k}${i === 0 ? ' activo' : ''}" id="pago-${k}" role="tabpanel" aria-roledescription="opción" aria-label="${esc(p.nombre)}">
       <div class="pago-info">
         <div class="pago-cabeza">
           <h3 class="pago-marca">${esc(p.nombre)}</h3>
@@ -159,7 +170,7 @@ function pintarPagos() {
         ${accion}
       </div>
       <div class="pago-visual" aria-hidden="true">${DIBUJOS[k] || DIBUJOS.enLinea}</div>
-    </li>`;
+    </div>`;
   }).join('');
   $('#pagos-puntos').innerHTML = pagos.map(([k, p], i) => `<button type="button" role="tab" aria-selected="${i === 0}" aria-controls="pago-${k}">${MINI[k] ? `<img class="pestana-logo${k === 'addi' ? ' ancho' : ''}" src="${MINI[k]}" alt="">` : ''}<span>${esc(p.nombre)}</span><i aria-hidden="true"></i></button>`).join('');
   for (const a of $$('[data-pago]')) {
@@ -318,7 +329,7 @@ function pintarEscuelas() {
   const lista = sitio.escuelas || [];
   $('#escuelas').hidden = !lista.length;
   $('#lista-escuelas').innerHTML = lista.map((e) => `<li class="escuela tarjeta-luz" data-inclinar>
-      ${e.foto ? `<figure class="escuela-foto foto-rv"><img src="${esc(e.foto)}" alt="${esc(t('Escuela {n}', { n: e.nombre }))}" width="1100" height="688" loading="lazy" decoding="async"></figure>` : ''}
+      ${e.foto ? `<figure class="escuela-foto foto-rv"><img src="${esc(e.foto)}"${tamanos(e.foto)} alt="${esc(t('Escuela {n}', { n: e.nombre }))}" width="1100" height="688" loading="lazy" decoding="async"></figure>` : ''}
       <div class="escuela-cuerpo">
       <h3>${esc(e.nombre)}</h3>
       <p class="sede-dir">${esc(e.direccion)}</p>
@@ -337,7 +348,30 @@ function pintarCrc() {
   if (crc) $('#crc-incluye').innerHTML = crc.incluye.map((x) => `<li>${esc(x)}</li>`).join('');
   $('#crc-origen').insertAdjacentHTML('beforeend', sitio.sedes.map((s) => `<option value="${s.id}">${esc(s.nombre)} · ${esc(s.zona || '')}</option>`).join(''));
   if (!sitio.centros.length) { $('#crc').hidden = true; return; }
-  crearMapa();
+  mapaAlAcercarse();
+}
+
+// Leaflet (JS, CSS y mosaicos) solo se descarga cuando el mapa está por entrar en pantalla:
+// así no frena la carga inicial de la página.
+let ultimosCentros = null;
+function cargarLeaflet() {
+  if (window.L) return Promise.resolve();
+  // El mapa se crea cuando ya están el JS y el CSS (sin el CSS, Leaflet calcula mal el tamaño y el zoom).
+  const cargar = (el) => new Promise((ok, mal) => { el.onload = ok; el.onerror = mal; document.head.append(el); });
+  const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/vendor/leaflet/leaflet.css' });
+  const js = Object.assign(document.createElement('script'), { src: '/vendor/leaflet/leaflet.js' });
+  return Promise.all([cargar(css), cargar(js)]);
+}
+function mapaAlAcercarse() {
+  const caja = $('#crc-mapa');
+  const abrir = () => cargarLeaflet().then(() => {
+    if (mapaCrc) return;
+    crearMapa();
+    if (ultimosCentros) mostrarCentros(...ultimosCentros);
+  }).catch(() => {});
+  if (!('IntersectionObserver' in window)) return abrir();
+  const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); abrir(); } }, { rootMargin: '600px 0px' });
+  o.observe(caja);
 }
 
 // Mapa de OpenStreetMap (Leaflet): CRC numerados por cercanía, las sedes y la ubicación del visitante.
@@ -375,11 +409,11 @@ function crearMapa() {
   mapaCrc.on('click', () => mapaCrc.scrollWheelZoom.enable());
   mapaCrc.on('mouseout', () => mapaCrc.scrollWheelZoom.disable());
   for (const s of sitio.sedes.filter((x) => x.lat != null)) {
-    L.marker([s.lat, s.lng], { icon: icono('marca-sede', 'CDA', 30), zIndexOffset: -100 })
+    L.marker([s.lat, s.lng], { icon: icono('marca-sede', 'CDA', 30), zIndexOffset: -100, title: s.nombre, alt: s.nombre })
       .addTo(mapaCrc).bindPopup(popup(s.nombre, s.direccion, s.categorias.map((c) => NOMBRE_CAT[c]).join(' · '), s));
   }
   for (const e of (sitio.escuelas || []).filter((x) => x.lat != null)) {
-    L.marker([e.lat, e.lng], { icon: icono('marca-escuela', '', 22), zIndexOffset: -200 })
+    L.marker([e.lat, e.lng], { icon: icono('marca-escuela', '', 22), zIndexOffset: -200, title: e.nombre, alt: e.nombre })
       .addTo(mapaCrc).bindPopup(popup(t('Escuela {n}', { n: e.nombre }), e.direccion, `${t('Categorías')}: ${e.categorias.join(', ')}`, e));
   }
   capaCentros = L.layerGroup().addTo(mapaCrc);
@@ -388,6 +422,7 @@ function crearMapa() {
 }
 
 function mostrarCentros(origen, etiqueta, esPersona = false) {
+  ultimosCentros = [origen, etiqueta, esPersona];
   const lista = sitio.centros.filter((c) => c.lat != null)
     .map((c) => ({ ...c, km: distanciaKm(origen, c) })).sort((a, b) => a.km - b.km);
   const cercanos = lista.slice(0, 3);
@@ -407,7 +442,7 @@ function mostrarCentros(origen, etiqueta, esPersona = false) {
   marcasCentro.clear();
   lista.forEach((c, i) => {
     const cerca = i < 3;
-    const m = L.marker([c.lat, c.lng], { icon: icono(`marca-centro${cerca ? '' : ' lejos'}`, cerca ? i + 1 : '', cerca ? 34 : 26), zIndexOffset: cerca ? 500 - i : 0 })
+    const m = L.marker([c.lat, c.lng], { icon: icono(`marca-centro${cerca ? '' : ' lejos'}`, cerca ? i + 1 : '', cerca ? 34 : 26), zIndexOffset: cerca ? 500 - i : 0, title: c.nombre, alt: c.nombre })
       .bindPopup(popup(c.nombre, c.direccion, [km(c.km), valoresCentro(c), c.telefono, c.nota].filter(Boolean).map(esc).join(' · '), c));
     capaCentros.addLayer(m);
     marcasCentro.set(c.id, m);
@@ -418,6 +453,7 @@ function mostrarCentros(origen, etiqueta, esPersona = false) {
       ? L.divIcon({ className: '', html: '<div class="marca marca-tu"></div>', iconSize: [22, 22], iconAnchor: [11, 11] })
       : icono('marca-sede marca-origen', 'CDA', 34),
     zIndexOffset: 1000,
+    title: esPersona ? t('Estás aquí') : origen.nombre || '',
   }).addTo(mapaCrc).bindPopup(`<strong>${esPersona ? t('Estás aquí') : esc(origen.nombre || '')}</strong>`);
   // Encuadra el punto de partida y los tres centros más cercanos.
   mapaCrc.fitBounds([[origen.lat, origen.lng], ...cercanos.map((c) => [c.lat, c.lng])], { padding: [60, 60], maxZoom: 14 });

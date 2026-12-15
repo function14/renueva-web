@@ -47,7 +47,8 @@ export function iniciarIdioma() {
   document.documentElement.lang = enIngles ? 'en' : 'es-CO';
   const boton = document.getElementById('idioma-boton');
   if (boton) {
-    boton.setAttribute('aria-label', enIngles ? 'Cambiar a español' : 'Switch to English');
+    const nombre = document.getElementById('idioma-nombre');
+    if (nombre) nombre.textContent = enIngles ? ' Cambiar a español' : ' Switch to English';
     boton.addEventListener('click', () => {
       localStorage.setItem('idioma', enIngles ? 'es' : 'en');
       // Al recargar se vuelve al mismo punto de la página.

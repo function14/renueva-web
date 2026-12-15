@@ -7,10 +7,7 @@
   <meta name="description" content="Renueva tu tecnomecánica en CDA aliados, haz el examen médico para tu licencia en centros de reconocimiento y aprende a conducir en escuelas aliadas de Bogotá. Agenda en línea y paga como quieras.">
   <meta name="theme-color" content="#08111d">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="preload" href="/fuentes/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/sitio.css">
   <script>
     // Tema guardado (oscuro por defecto) antes de pintar, para que no parpadee.
@@ -24,8 +21,8 @@
 
   <header class="cabecera" id="cabecera">
     <a class="logo" href="#inicio" aria-label="renueva.com, inicio">
-      <img class="logo-img logo-claro" src="/img/logo-renueva.png" alt="renueva.com" width="849" height="286">
-      <img class="logo-img logo-oscuro" src="/img/logo-renueva-blanco.png" alt="" width="849" height="286">
+      <img class="logo-img logo-claro" src="/img/logo-renueva-280.webp" srcset="/img/logo-renueva-280.webp 280w, /img/logo-renueva.webp 560w" sizes="140px" alt="renueva.com" width="849" height="286" fetchpriority="high">
+      <img class="logo-img logo-oscuro" src="/img/logo-renueva-blanco-280.webp" srcset="/img/logo-renueva-blanco-280.webp 280w, /img/logo-renueva-blanco.webp 560w" sizes="140px" alt="" width="849" height="286" loading="lazy">
     </a>
     <nav class="menu" id="menu" aria-label="Principal">
       <a href="#servicios">Servicios</a>
@@ -37,7 +34,7 @@
     </nav>
     <div class="cabecera-acciones">
       <div class="ajustes" role="group" aria-label="Idioma y colores">
-      <button type="button" class="idioma-boton" id="idioma-boton" aria-label="Switch to English"><span data-lang="es">ES</span><span data-lang="en">EN</span></button>
+      <button type="button" class="idioma-boton" id="idioma-boton"><span data-lang="es">ES</span><span data-lang="en">EN</span><span class="oculto" id="idioma-nombre"> Switch to English</span></button>
       <button type="button" class="tema-boton" id="tema-boton" aria-label="Cambiar a modo claro">
         <svg class="icono-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
         <svg class="icono-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
@@ -53,7 +50,7 @@
     <div class="heroe-aurora" aria-hidden="true"></div>
     <div class="heroe-cabeza" aria-live="polite" aria-atomic="true">
       <p class="heroe-et" id="heroe-et">Revisión técnico-mecánica</p>
-      <h1 class="heroe-titulo" id="t-inicio"><span class="oculto">renueva.com: </span><span id="heroe-titulo">Renueva tu tecnomecánica sin filas</span></h1>
+      <h1 class="heroe-titulo" id="t-inicio"><span class="oculto">renueva.com: </span><span id="heroe-titulo">Tu tecnomecánica sin filas</span></h1>
     </div>
 
     <div class="escena" id="escena" data-parte="intro">
@@ -68,12 +65,12 @@
             <g class="rx rx-direccion"><circle class="rx-linea" cx="600" cy="250" r="44" stroke-width="10"/><circle cx="600" cy="250" r="10"/><path class="rx-linea" d="M600 250 L420 455 M290 470 L430 470 M300 470 L298 523"/></g>
             <g class="rx rx-emisiones"><path class="rx-linea" d="M520 548 L1500 548 L1530 538" stroke-width="10"/><rect x="760" y="532" width="90" height="32" rx="10"/><ellipse cx="1320" cy="548" rx="80" ry="20"/><circle class="rx-humo" cx="1560" cy="525" r="12"/><circle class="rx-humo" cx="1585" cy="505" r="18"/></g>
           </g></svg>
-          <button type="button" class="punto-parte" data-parte="luces" data-zoom="2.4" style="--x: 5.2%; --y: 46.6%"><i></i><span>Luces</span></button>
-          <button type="button" class="punto-parte" data-parte="direccion" data-zoom="1.35" data-fx="28" data-fy="52" style="--x: 37.0%; --y: 31.8%"><i></i><span>Dirección</span></button>
-          <button type="button" class="punto-parte" data-parte="frenos" data-zoom="2.4" style="--x: 16.9%; --y: 79.4%"><i></i><span>Frenos</span></button>
-          <button type="button" class="punto-parte" data-parte="suspension" data-zoom="2.1" style="--x: 17.2%; --y: 58.0%"><i></i><span>Suspensión</span></button>
-          <button type="button" class="punto-parte" data-parte="llantas" data-zoom="2.2" style="--x: 80.8%; --y: 79.4%"><i></i><span>Llantas</span></button>
-          <button type="button" class="punto-parte" data-parte="emisiones" data-zoom="1.6" data-fx="72" data-fy="82" style="--x: 50.6%; --y: 84%"><i></i><span>Emisiones</span></button>
+          <button type="button" class="punto-parte" data-parte="luces" data-zoom="2.4" style="--x: 5.2%; --y: 46.6%" aria-label="Luces"><i></i><span>Luces</span></button>
+          <button type="button" class="punto-parte" data-parte="direccion" data-zoom="1.35" data-fx="28" data-fy="52" style="--x: 37.0%; --y: 31.8%" aria-label="Dirección"><i></i><span>Dirección</span></button>
+          <button type="button" class="punto-parte" data-parte="frenos" data-zoom="2.4" style="--x: 16.9%; --y: 79.4%" aria-label="Frenos"><i></i><span>Frenos</span></button>
+          <button type="button" class="punto-parte" data-parte="suspension" data-zoom="2.1" style="--x: 17.2%; --y: 58.0%" aria-label="Suspensión"><i></i><span>Suspensión</span></button>
+          <button type="button" class="punto-parte" data-parte="llantas" data-zoom="2.2" style="--x: 80.8%; --y: 79.4%" aria-label="Llantas"><i></i><span>Llantas</span></button>
+          <button type="button" class="punto-parte" data-parte="emisiones" data-zoom="1.6" data-fx="72" data-fy="82" style="--x: 50.6%; --y: 84%" aria-label="Emisiones"><i></i><span>Emisiones</span></button>
         </div>
         <div class="foto-velo" aria-hidden="true"></div>
         <span class="foto-escaneo" aria-hidden="true"></span>
@@ -165,7 +162,7 @@
       </div>
       <div class="carrusel" id="carrusel-pagos" role="region" aria-roledescription="carrusel" aria-label="Formas de pago" style="--n: 4">
         <div class="carrusel-tabs" id="pagos-puntos" role="tablist" aria-label="Elegir forma de pago"></div>
-        <ul class="carrusel-pista" id="lista-pagos"></ul>
+        <div class="carrusel-pista" id="lista-pagos"></div>
         <div class="carrusel-control">
           <button type="button" class="carrusel-flecha" id="pagos-ant" aria-label="Forma de pago anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button type="button" class="carrusel-flecha" id="pagos-sig" aria-label="Siguiente forma de pago"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -200,8 +197,8 @@
           <h2 id="t-crc" data-t="crcTitulo">Examen médico para tu licencia</h2>
           <p id="crc-intro" data-t="crcTexto">El certificado de aptitud física, mental y de coordinación que pide el tránsito para sacar o renovar la licencia se hace en un CRC (Centro de Reconocimiento de Conductores). Estos son nuestros centros aliados: en el mapa ves los más cercanos a ti.</p>
           <div class="crc-fotos">
-            <figure class="foto-rv"><img data-f="crcFoto1" src="/img/fotos/crc-foroptero.webp" alt="Equipo para el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
-            <figure class="foto-rv"><img data-f="crcFoto2" src="/img/fotos/crc-examen.webp" alt="Persona haciendo el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
+            <figure class="foto-rv"><img data-f="crcFoto1" src="/img/fotos/crc-foroptero-700.webp" srcset="/img/fotos/crc-foroptero-400.webp 400w, /img/fotos/crc-foroptero-700.webp 700w, /img/fotos/crc-foroptero.webp 1100w" sizes="(max-width: 700px) 92vw, 520px" alt="Equipo para el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
+            <figure class="foto-rv"><img data-f="crcFoto2" src="/img/fotos/crc-examen-700.webp" srcset="/img/fotos/crc-examen-400.webp 400w, /img/fotos/crc-examen-700.webp 700w, /img/fotos/crc-examen.webp 1100w" sizes="(max-width: 700px) 92vw, 520px" alt="Persona haciendo el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
           </div>
           <ul class="crc-incluye" id="crc-incluye"></ul>
           <div class="crc-buscar">
@@ -240,15 +237,15 @@
       <div class="pasos-caja">
         <ol class="pasos-lista">
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto foto-rv"><img data-f="paso1Foto" src="/img/fotos/soat-bogota.webp" alt="Semáforos en una calle de Bogotá" width="1100" height="688" loading="lazy" decoding="async"></div>
+            <div class="paso-foto foto-rv"><img data-f="paso1Foto" src="/img/fotos/soat-bogota-700.webp" srcset="/img/fotos/soat-bogota-400.webp 400w, /img/fotos/soat-bogota-700.webp 700w, /img/fotos/soat-bogota.webp 1100w" sizes="(max-width: 700px) 92vw, 520px" alt="Semáforos en una calle de Bogotá" width="1100" height="688" loading="lazy" decoding="async"></div>
             <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">1</span><h3 data-t="paso1Titulo">Consulta tu placa</h3><p data-t="paso1Texto">Mira cuándo vence tu revisión y cuánto cuesta, en segundos.</p><a href="#placa">Consultar ahora</a></div>
           </li>
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto foto-rv"><img data-f="paso2Foto" src="/img/fotos/cda-linea.webp" alt="Línea de revisión técnico-mecánica con un carro en inspección" width="1100" height="688" loading="lazy" decoding="async"></div>
+            <div class="paso-foto foto-rv"><img data-f="paso2Foto" src="/img/fotos/cda-linea-700.webp" srcset="/img/fotos/cda-linea-400.webp 400w, /img/fotos/cda-linea-700.webp 700w, /img/fotos/cda-linea.webp 1100w" sizes="(max-width: 700px) 92vw, 520px" alt="Línea de revisión técnico-mecánica con un carro en inspección" width="1100" height="688" loading="lazy" decoding="async"></div>
             <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">2</span><h3 data-t="paso2Titulo">Elige tu centro</h3><p data-t="paso2Texto">El CDA, el centro médico o la escuela que te quede más cerca.</p><a href="#sedes">Ver CDA aliados</a></div>
           </li>
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto foto-rv"><img data-f="paso3Foto" src="/img/fotos/crc-examen.webp" alt="Examen de visión en un centro de reconocimiento" width="1100" height="688" loading="lazy" decoding="async"></div>
+            <div class="paso-foto foto-rv"><img data-f="paso3Foto" src="/img/fotos/crc-examen-700.webp" srcset="/img/fotos/crc-examen-400.webp 400w, /img/fotos/crc-examen-700.webp 700w, /img/fotos/crc-examen.webp 1100w" sizes="(max-width: 700px) 92vw, 520px" alt="Examen de visión en un centro de reconocimiento" width="1100" height="688" loading="lazy" decoding="async"></div>
             <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">3</span><h3 data-t="paso3Titulo">Agenda y llega</h3><p data-t="paso3Texto">Déjanos tus datos y te confirmamos la hora por WhatsApp.</p><a href="#agendar">Agendar cita</a></div>
           </li>
         </ol>
@@ -324,7 +321,7 @@
 
   <footer class="pie">
     <div class="pie-marca">
-      <img class="pie-logo" src="/img/logo-renueva.png" alt="renueva.com" width="849" height="286" loading="lazy">
+      <img class="pie-logo" src="/img/logo-renueva.webp" alt="renueva.com" width="849" height="286" loading="lazy" decoding="async">
       <p class="pie-lema" data-t="pieLema">Tecnomecánica, examen médico y cursos de conducción con aliados en Bogotá y la Sabana.</p>
       <a class="boton boton-pildora boton-naranja boton-grande iman" href="#agendar"><span>Agendar ahora</span></a>
     </div>
@@ -364,8 +361,6 @@
     <span class="isla-flecha" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
   </a>
 
-  <script src="/vendor/gsap/gsap.min.js"></script>
-  <script src="/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="/js/sitio.js"></script>
   <script type="module" src="/js/efectos.js"></script>
 </body>

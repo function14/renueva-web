@@ -5,7 +5,8 @@
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const gsap = window.gsap;
+// GSAP solo se descarga en equipos con mouse (en celulares no hace falta y ocupa el procesador).
+let gsap = window.gsap;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mouse = matchMedia('(pointer: fine)').matches;
 
@@ -83,6 +84,10 @@ function botones() {
       setTimeout(() => onda.remove(), 650);
     });
   }
+}
+
+// Botones con imán (solo con mouse).
+function iman() {
   if (!mouse || reducido || !gsap) return;
   // Delegado: sirve también para los botones que se pintan después (carrusel, resultados).
   let actual = null;
@@ -226,14 +231,32 @@ function isla() {
   revisar();
 }
 
+// La cinta de servicios se detiene cuando no está en pantalla (no gasta procesador ni batería).
+function cintaQuieta() {
+  const c = document.querySelector('.cinta');
+  if (!c || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(([e]) => c.classList.toggle('quieta', !e.isIntersecting)).observe(c);
+}
+
 // ---------- Arranque ----------
 tema();
 progreso();
+cintaQuieta();
 flechas();
 isla();
 cabecera();
 botones();
-inclinar();
+if (mouse && !reducido) {
+  const cargar = () => {
+    const s = document.createElement('script');
+    s.src = '/vendor/gsap/gsap.min.js';
+    s.onload = () => { gsap = window.gsap; iman(); inclinar(); };
+    document.head.append(s);
+  };
+  // Después de pintar la página, cuando el navegador esté libre.
+  if ('requestIdleCallback' in window) requestIdleCallback(cargar, { timeout: 2500 });
+  else setTimeout(cargar, 1200);
+}
 // La portada: el nombre sube línea por línea (CSS, una sola vez).
 requestAnimationFrame(() => document.body.classList.add('listo'));
 // Las animaciones esperan a que sitio.js haya pintado servicios, sedes, etc.
