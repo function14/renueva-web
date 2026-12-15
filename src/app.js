@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { leerSesion } from './auth.js';
 import { esperarGuardado, sincronizar } from './db.js';
@@ -25,6 +26,11 @@ export const CABECERAS = {
   ].join('; '),
 };
 
+// Las páginas del panel viven fuera de public/ para que nunca se entreguen sin pasar por la revisión de sesión
+// (en Vercel, lo que está en public/ lo sirve directamente la CDN).
+const PAGINA_ADMIN = fs.readFileSync(new URL('./paginas/admin.html', import.meta.url), 'utf8');
+const PAGINA_INGRESAR = fs.readFileSync(new URL('./paginas/ingresar.html', import.meta.url), 'utf8');
+const enviarHtml = (html) => (_req, res) => res.type('html').send(html);
 const PUBLICO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
 export function crearApp() {
@@ -78,11 +84,11 @@ export function crearApp() {
   app.get('/', pagina('index.html'));
   // El panel solo se entrega con una sesión válida; sin ella, a la pantalla de ingreso.
   const sinCache = (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); };
-  app.get('/ingresar', sinCache, leerSesion, (req, res, next) => (req.usuario ? res.redirect(302, '/admin') : next()), pagina('ingresar.html'));
+  app.get('/ingresar', sinCache, leerSesion, (req, res, next) => (req.usuario ? res.redirect(302, '/admin') : next()), enviarHtml(PAGINA_INGRESAR));
   app.get('/admin', sinCache, leerSesion, (req, res, next) => {
     if (req.renovar) guardar();
     return req.usuario ? next() : res.redirect(302, '/ingresar');
-  }, pagina('admin.html'));
+  }, enviarHtml(PAGINA_ADMIN));
   // Los archivos del panel no se abren por su nombre (siempre por /admin y /ingresar).
   app.get(['/admin.html', '/ingresar.html'], (_req, res) => res.redirect(301, '/admin'));
   app.use(express.static(PUBLICO, { index: false }));

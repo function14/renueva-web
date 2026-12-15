@@ -103,7 +103,7 @@ Los tokens y claves del bot se guardan cifrados y nunca se envían completos al 
   - `public/js/efectos.js`: tema, menú, botones, apariciones al hacer scroll.
   - `public/js/idioma.js`: diccionario inglés.
   - `public/js/rtm.js`: cálculo de la fecha de la tecnomecánica y distancias.
-  - `public/admin.html`, `public/js/admin.js`, `public/css/admin.css`: el panel; `public/js/admin-bot.js`: su pestaña del bot.
+  - `src/paginas/admin.html`, `public/js/admin.js`, `public/css/admin.css`: el panel; `public/js/admin-bot.js`: su pestaña del bot.
   - `src/bot.js` y `src/rutas/bot.js`: el bot de WhatsApp (respuestas, webhook de Meta, API para bot propio).
   - `src/auth.js` y `src/rutas/sesion.js`: seguridad y sesiones. `src/rutas/crm.js` y `src/clientes.js`: citas, clientes, cotizaciones, usuarios y actividad.
   - `public/js/panel-crm.js`: pestañas Inicio, Citas, Clientes, Cotizaciones, Usuarios y Seguridad. `public/cotizacion.html`: hoja imprimible.
