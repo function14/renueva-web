@@ -117,6 +117,22 @@ test('un bot externo lee los datos y agenda con su clave', async () => {
   const cita = await pedir('/bot/solicitudes', { method: 'POST', headers: { authorization: `Bearer ${clave}` }, body: { nombre: 'Bot Prueba', telefono: '3001234567', placa: 'ABC12D', categoria: 'moto', servicio: 'tecnomecanica', sedeId: sede.id } });
   assert.equal(cita.estado, 201);
   assert.ok(db().solicitudes.some((s) => s.origen === 'bot'));
+
+  // El bot consulta, cambia de día y cancela solo citas del mismo número (con o sin 57 adelante)
+  const auth = { authorization: `Bearer ${clave}` };
+  const codigo = cita.json.codigo;
+  const mias = await pedir('/bot/citas?telefono=573001234567', { headers: auth });
+  assert.equal(mias.estado, 200);
+  assert.ok(mias.json.some((c) => c.codigo === codigo && c.lugar === sede.nombre && c.estado === 'nueva'));
+  assert.deepEqual((await pedir('/bot/citas?telefono=3109998877', { headers: auth })).json, []);
+  const ajena = await pedir(`/bot/citas/${codigo}/cancelar`, { method: 'POST', headers: auth, body: { telefono: '3109998877' } });
+  assert.equal(ajena.estado, 400);
+  const otroDia = await pedir(`/bot/citas/${codigo}/fecha`, { method: 'POST', headers: auth, body: { telefono: '573001234567', fecha: '2099-03-10' } });
+  assert.equal(otroDia.json.fecha, '2099-03-10');
+  const cancelada = await pedir(`/bot/citas/${codigo.toLowerCase()}/cancelar`, { method: 'POST', headers: auth, body: { telefono: '3001234567', motivo: 'viaje' } });
+  assert.equal(cancelada.json.estado, 'cancelada');
+  assert.match(db().solicitudes.find((s) => s.codigo === codigo).nota, /canceló por el chat\. Motivo: viaje/);
+  assert.equal((await pedir(`/bot/citas/${codigo}/cancelar`, { method: 'POST', headers: auth, body: { telefono: '3001234567' } })).estado, 400);
 });
 
 test('un bot externo registra sus chats en el panel y recibe las respuestas del asesor firmadas', async () => {

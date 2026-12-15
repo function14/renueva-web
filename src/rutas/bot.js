@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 import { requiere, registrar, claveMaestraCorrecta, minutosBloqueo, anotarFallo, limpiarFallos, ipDe } from '../auth.js';
 import { exigir, texto } from '../negocio.js';
 import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu, estadoQr, recibirEstadoConector, marcarEnviados, mensajeConector, mensajeExterno, estadoExterno } from '../bot.js';
-import { crearSolicitud } from './publico.js';
+import { crearSolicitud, lugarPorId } from './publico.js';
 
 // ---------- Webhook de Meta (WhatsApp Cloud API) ----------
 export const whatsapp = Router();
@@ -80,6 +80,55 @@ botApi.get('/info', (_req, res) => {
 botApi.post('/solicitudes', (req, res) => {
   const s = crearSolicitud(req.body, 'bot');
   res.status(201).json({ codigo: s.codigo, id: s.id });
+});
+
+// ---------- Citas del cliente que escribe ----------
+// El bot solo ve y cambia citas del mismo número que le escribe (en WhatsApp lo pone el canal, no el
+// cliente). Se comparan los últimos 10 dígitos: «573001112233» y «300 111 2233» son el mismo celular.
+const ultimos10 = (t) => String(t || '').replace(/\D/g, '').slice(-10);
+const citaParaBot = (s) => {
+  const servicio = db().servicios.find((x) => x.id === s.servicio);
+  const lugar = lugarPorId(s.sedeId);
+  return {
+    codigo: s.codigo, servicio: servicio?.nombre || s.servicio, lugar: lugar?.nombre || '', direccion: lugar?.direccion || '',
+    fecha: s.fecha || '', estado: s.estado, pago: s.pago, placa: s.placa || '', licencia: s.licencia || '', creada: s.creada,
+  };
+};
+function citaDelCliente(codigo, telefono) {
+  const tel = ultimos10(telefono);
+  exigir(tel.length >= 7, 'Falta el celular del cliente.');
+  const s = db().solicitudes.find((x) => x.codigo === String(codigo || '').trim().toUpperCase());
+  exigir(s && ultimos10(s.telefono) === tel, 'No encontré una cita con ese código para este número.');
+  return s;
+}
+const anotarBot = (s, texto) => { s.nota = `${s.nota ? `${s.nota}\n` : ''}[Bot ${new Date().toISOString().slice(0, 16).replace('T', ' ')}] ${texto}`; };
+
+botApi.get('/citas', (req, res) => {
+  const tel = ultimos10(req.query.telefono);
+  exigir(tel.length >= 7, 'Falta el celular del cliente.');
+  res.json(db().solicitudes.filter((s) => ultimos10(s.telefono) === tel).slice(-5).reverse().map(citaParaBot));
+});
+
+botApi.post('/citas/:codigo/cancelar', (req, res) => {
+  const s = citaDelCliente(req.params.codigo, req.body?.telefono);
+  exigir(['nueva', 'confirmada'].includes(s.estado), `Esa cita ya está ${s.estado}.`);
+  s.estado = 'cancelada';
+  anotarBot(s, `El cliente la canceló por el chat.${req.body?.motivo ? ` Motivo: ${texto(req.body.motivo, 200)}` : ''}`);
+  guardar();
+  res.json(citaParaBot(s));
+});
+
+// Cambio de día: vuelve a «nueva» para que un asesor confirme la hora otra vez.
+botApi.post('/citas/:codigo/fecha', (req, res) => {
+  const s = citaDelCliente(req.params.codigo, req.body?.telefono);
+  const fecha = String(req.body?.fecha || '');
+  exigir(/^\d{4}-\d{2}-\d{2}$/.test(fecha), 'La fecha debe ser AAAA-MM-DD.');
+  exigir(['nueva', 'confirmada'].includes(s.estado), `Esa cita ya está ${s.estado}.`);
+  anotarBot(s, `El cliente cambió el día de ${s.fecha || 'sin fecha'} a ${fecha}.`);
+  s.fecha = fecha;
+  s.estado = 'nueva';
+  guardar();
+  res.json(citaParaBot(s));
 });
 
 // El bot registra cada mensaje para que se vea en «Chats». Responde el estado del chat: con «asesor» el bot calla.
