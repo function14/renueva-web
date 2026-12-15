@@ -380,3 +380,68 @@ body[data-rol='asesor'] [data-rol='admin'] { display: none !important; }
 .pildora-wa.ok .punto-vivo { animation: pulso-e 2s ease-out infinite; }
 @media (max-width: 600px) { .tarjeta-wa { padding: 18px; gap: 16px; } .foto-estado { width: 84px; height: 84px; } .tarjeta-wa img.qr { width: 100%; max-width: 260px; height: auto; } }
 @media (prefers-reduced-motion: reduce) { .tarjeta-wa.entra, .dialogo[open], .punto-e, .pildora-wa .punto-vivo { animation: none !important; } }
+
+/* ==========================================================================
+   Botones y animaciones del panel (renueva.com) — colores del logo, movimiento corto y suave
+   ========================================================================== */
+:root { --curva: cubic-bezier(0.22, 1, 0.36, 1); --anillo: 0 0 0 3px color-mix(in srgb, var(--naranja) 35%, transparent); }
+
+/* Botón principal: degradado azul del logo, se eleva al pasar el mouse y se hunde al presionar */
+.boton { position: relative; overflow: hidden; border-radius: 12px; gap: 8px; isolation: isolate;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--naranja) 82%, #fff), var(--naranja) 55%, color-mix(in srgb, var(--naranja) 80%, #000));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 8px 18px -10px color-mix(in srgb, var(--naranja) 80%, transparent);
+  transition: transform 220ms var(--curva), box-shadow 220ms var(--curva), background-color 200ms, color 200ms, filter 200ms; }
+.boton::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform 600ms var(--curva); }
+.boton:hover { background: linear-gradient(135deg, color-mix(in srgb, var(--naranja) 75%, #fff), var(--naranja) 55%, color-mix(in srgb, var(--naranja) 80%, #000)); transform: translateY(-2px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 14px 26px -12px color-mix(in srgb, var(--naranja) 85%, transparent); }
+.boton:hover::after { transform: translateX(120%); }
+.boton:active { transform: translateY(0) scale(0.97); transition-duration: 90ms; box-shadow: 0 4px 10px -8px color-mix(in srgb, var(--naranja) 80%, transparent); }
+.boton:focus-visible { outline: 0; box-shadow: var(--anillo), 0 8px 18px -10px color-mix(in srgb, var(--naranja) 80%, transparent); }
+.boton[disabled] { filter: saturate(0.6); transform: none; box-shadow: none; }
+.boton[disabled]::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: girar 700ms linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Secundario, peligro: mismos movimientos, sin degradado */
+.boton-claro { background: #fff; color: var(--tinta); box-shadow: inset 0 0 0 1.5px #d8dee8; }
+.boton-claro:hover { background: color-mix(in srgb, var(--naranja) 6%, #fff); color: var(--naranja); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--naranja) 55%, transparent), 0 10px 20px -14px rgba(13, 40, 80, 0.5); }
+.boton-claro::after, .boton-peligro::after, .boton-peligro-claro::after { display: none; }
+.boton-claro:active { box-shadow: inset 0 0 0 1.5px var(--naranja); }
+.boton-peligro { background: transparent; box-shadow: none; color: var(--rojo); }
+.boton-peligro:hover { background: #fdecec; color: #c62828; box-shadow: none; }
+.boton-peligro-claro:active { box-shadow: inset 0 0 0 1.5px #dc2626; }
+.ingreso-caja .boton:hover { transform: translateY(-2px); }
+
+/* Menú lateral: la opción se desliza un poco y la activa tiene la marca del degradado */
+.lateral nav button { border-radius: 10px; transition: background-color 200ms, color 200ms, padding-left 250ms var(--curva); }
+.lateral nav button:hover { padding-left: 16px; background: rgba(255, 255, 255, 0.07); }
+.lateral nav button[aria-current='page'] { color: #fff; box-shadow: inset 3px 0 0 var(--teal, #14a3b5), 0 8px 18px -12px color-mix(in srgb, var(--naranja) 90%, transparent); }
+.ver-pagina { transition: transform 220ms var(--curva), box-shadow 220ms var(--curva), filter 200ms; }
+.ver-pagina:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.ver-pagina:active { transform: scale(0.97); }
+
+/* Al cambiar de pestaña, el contenido entra con un leve deslizamiento escalonado */
+.contenido > * { animation: entrar-vista 420ms var(--curva) both; }
+.contenido > *:nth-child(2) { animation-delay: 50ms; }
+.contenido > *:nth-child(3) { animation-delay: 100ms; }
+.contenido > *:nth-child(4) { animation-delay: 150ms; }
+.contenido > *:nth-child(n + 5) { animation-delay: 190ms; }
+@keyframes entrar-vista { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Tarjetas, opciones y campos */
+.tarjeta { border-radius: 16px; transition: box-shadow 250ms var(--curva); }
+.modo span { border-radius: 14px; transition: border-color 200ms, background-color 200ms, transform 220ms var(--curva), box-shadow 220ms var(--curva); }
+.modo:hover span { transform: translateY(-2px); box-shadow: 0 12px 24px -18px rgba(13, 40, 80, 0.6); }
+.modo input:checked + span { background: color-mix(in srgb, var(--naranja) 6%, #fff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--naranja) 15%, transparent); }
+.campo input, .campo select, .campo textarea { border-radius: 10px; transition: border-color 180ms, box-shadow 180ms; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--naranja); box-shadow: var(--anillo); }
+
+/* Avisos: entran desde abajo con un pequeño rebote */
+.aviso-flotante { border-radius: 12px; animation: aviso-entra 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .contenido > *, .aviso-flotante, .boton[disabled]::before { animation: none !important; }
+  .boton, .boton::after, .modo span, .lateral nav button, .ver-pagina { transition: none !important; }
+}
+/* Botón de peligro con borde (Vincular de nuevo): blanco con borde rojo */
+.boton.boton-peligro-claro { background: #fff; color: #dc2626; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #dc2626 40%, transparent); }
+.boton.boton-peligro-claro:hover { background: #fdecec; color: #c62828; box-shadow: inset 0 0 0 1.5px #dc2626, 0 10px 20px -12px rgba(220, 38, 38, 0.45); }

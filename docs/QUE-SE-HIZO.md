@@ -14,6 +14,13 @@
 > El servidor ya no entrega el panel (`/admin`) sin una sesión válida: lleva a `/ingresar`. Cada intento fallido tarda un poco más en responder
 > (frena a quien pruebe contraseñas). Se mantiene todo lo de seguridad tipo CENFIA: bloqueo de 1 minuto tras 5 intentos, sesión de 8 h que se cierra al cerrar
 > el navegador, roles, clave para Usuarios, registro de actividad, cabeceras anti-marco y rechazo de peticiones de otros sitios.
+>
+> **WhatsApp con código QR, igual que CENFIA.** En *Bot de WhatsApp* la primera opción es **WhatsApp con código QR**: la pantalla
+> «Conexión de WhatsApp» muestra la foto con el punto de estado, el QR para escanear, el número conectado y los botones **Reconectar** y
+> **Vincular de nuevo** (pide la contraseña); en el menú hay una pastilla «WhatsApp conectado / desconectado». El celular se vincula con el
+> **conector** (carpeta `conector-whatsapp/`, ver su `LEEME.md`), que corre en un computador encendido y habla con la página por
+> `/api/conector` con su clave. Los chats se responden desde el panel. Al salir del panel la sesión se cierra (20 s) y el bloqueo dura 1 minuto.
+> Botones del panel con el degradado del logo, y animaciones cortas al cambiar de pestaña, en avisos y opciones.
 > Lo que sigue describe la página; donde dice «sedes» hoy son los CDA aliados.
 
 Página web de **renueva.com** (tecnomecánica en 4 CDA aliados, examen médico para la licencia en 5 centros de reconocimiento y cursos en 3 escuelas de conducción, en Bogotá y la Sabana), con
