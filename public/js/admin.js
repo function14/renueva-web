@@ -136,7 +136,7 @@ function pintar() {
 }
 
 const ANCLA = { textos: '#inicio', secciones: '', colores: '', servicios: '#servicios', sedes: '#sedes', centros: '#crc', escuelas: '#escuelas', pagos: '#pagos', preguntas: '#preguntas' };
-const verEnPagina = (ancla = '') => `<a class="boton boton-claro ver-en-pagina" href="/${ancla}" target="_blank" rel="noopener">Ver en la página ↗</a>`;
+const verEnPagina = (ancla = '') => `<a class="boton boton-claro ver-en-pagina" href="/${ancla}">Ver en la página ↗</a>`;
 const cabeza = (titulo, texto, extra = '') => `<div class="cabeza"><div><h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div>${extra || (pestana in ANCLA ? verEnPagina(ANCLA[pestana]) : '')}</div>`;
 // Campo de foto reutilizable: vista previa, subir, quitar. «sin» es el valor que significa «sin foto».
 const campoFoto = (nombre, valor, etiqueta, { porDefecto = '', sin = '' } = {}) => `<div class="foto-campo" data-sin="${sin}">
@@ -572,3 +572,17 @@ const conectar = {
 };
 
 recargar().catch((err) => { contenido.innerHTML = `<p class="vacio">${esc(err.message)}</p>`; });
+
+// Ir a la página pública es salir del panel: se cierra la sesión antes de irse (por seguridad, como pide el negocio).
+// Al volver al panel hay que ingresar otra vez.
+const salirALaPagina = async (e) => {
+  const a = e.target.closest?.('a[href]');
+  if (!a || e.defaultPrevented || e.button > 1) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin || url.pathname !== '/') return;
+  e.preventDefault();
+  try { await fetch('/api/sesion/salir', { method: 'POST' }); } catch { /* igual se va */ }
+  location.replace(url.href);
+};
+document.addEventListener('click', salirALaPagina, true);
+document.addEventListener('auxclick', salirALaPagina, true); // clic con la rueda: tampoco abre otra pestaña con la sesión viva

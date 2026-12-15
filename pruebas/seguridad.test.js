@@ -86,6 +86,19 @@ test('al salir del panel la sesión se cierra: la página pública no la mantien
   void a;
 });
 
+test('volver al panel después de ir a otra página pide la clave', async () => {
+  const raiz = base.slice(0, -4);
+  const r = await fetch(base + '/sesion/ingresar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ADMIN) });
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const pedir = (ruta, extra = {}) => fetch(raiz + ruta, { redirect: 'manual', ...extra, headers: { cookie } });
+  await pedir('/api/sesion/pestana-cerrada', { method: 'POST' });
+  const s = db().sesiones.find((x) => x.cerrando);
+  s.cerrandoDesde -= 10000; // pasaron 10 segundos fuera del panel
+  const vuelta = await pedir('/admin');
+  assert.equal(vuelta.status, 302);
+  assert.equal(vuelta.headers.get('location'), '/ingresar');
+});
+
 test('recargar el panel no cierra la sesión', async () => {
   const raiz = base.slice(0, -4);
   const r = await fetch(base + '/sesion/ingresar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ADMIN) });

@@ -14,6 +14,7 @@ import { db, guardar, nuevoId } from './db.js';
 export const ROLES = ['admin', 'asesor'];
 const INACTIVIDAD_MS = 8 * 60 * 60 * 1000;
 const CIERRE_PESTANA_MS = 20 * 1000;
+const RECARGA_MS = 8 * 1000;
 const MAX_FALLOS = 5;
 const BLOQUEO_MS = 60 * 1000;
 export const DESBLOQUEO_MS = 10 * 60 * 1000;
@@ -125,7 +126,7 @@ export function cerrarSesion(req, res) {
 // La pestaña se está cerrando (o recargando): la sesión vence en 20 s si no vuelve a usarse.
 export function cierrePestana(req) {
   const s = sesionDe(req);
-  if (s) { s.expira = Math.min(s.expira, Date.now() + CIERRE_PESTANA_MS); s.cerrando = true; }
+  if (s) { s.expira = Math.min(s.expira, Date.now() + CIERRE_PESTANA_MS); s.cerrando = true; s.cerrandoDesde = Date.now(); }
 }
 
 // Adjunta req.usuario y req.sesion si la sesión es válida; no bloquea.
@@ -133,7 +134,9 @@ export function leerSesion(req, _res, next) {
   const s = sesionDe(req);
   const ahora = Date.now();
   if (s) {
-    const usuario = s.expira > ahora && db().usuarios.find((u) => u.id === s.uid && u.activo);
+    // Salió del panel: solo una recarga inmediata (unos segundos) conserva la sesión; volver más tarde pide la clave.
+    const salio = s.cerrando && ahora - (s.cerrandoDesde || 0) > RECARGA_MS;
+    const usuario = !salio && s.expira > ahora && db().usuarios.find((u) => u.id === s.uid && u.activo);
     if (usuario) {
       req.usuario = usuario;
       req.sesion = s;
@@ -152,6 +155,7 @@ export function renovarSesion(req) {
   const ahora = Date.now();
   if (s.cerrando || s.expira - ahora < INACTIVIDAD_MS - 5 * 60 * 1000) {
     s.cerrando = false;
+    s.cerrandoDesde = 0;
     s.expira = ahora + INACTIVIDAD_MS;
     guardar();
   }
