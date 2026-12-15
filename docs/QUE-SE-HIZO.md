@@ -28,7 +28,7 @@ Página web de **renueva.com** (tecnomecánica en 4 CDA aliados, examen médico 
 
 - **Web publicada:** https://cda-auto-mas.vercel.app
 - **Panel:** https://cda-auto-mas.vercel.app/admin (usuario y contraseña en `docs/ACCESOS.md`; cámbiala en «Mi cuenta»)
-- **Código:** repositorio privado `trabajos-de-cenfia`, carpeta `cda/cda-web`, rama `cambio/renueva`
+- **Código:** repositorio privado propio `renueva-web` (GitHub), rama `main`. En el computador: `C:\Users\felip\renueva-web`. (Antes estuvo en `trabajos-de-cenfia/cda/cda-web`; su historial se conservó.)
 
 ---
 
