@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { leerSesion } from './auth.js';
+import { leerSesion, renovarSesion, cerrarSesion } from './auth.js';
 import { esperarGuardado, sincronizar } from './db.js';
 import { ErrorNegocio } from './negocio.js';
 import { publico } from './rutas/publico.js';
@@ -84,10 +84,16 @@ export function crearApp() {
   app.get('/', pagina('index.html'));
   // El panel solo se entrega con una sesión válida; sin ella, a la pantalla de ingreso.
   const sinCache = (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); };
-  app.get('/ingresar', sinCache, leerSesion, (req, res, next) => (req.usuario ? res.redirect(302, '/admin') : next()), enviarHtml(PAGINA_INGRESAR));
+  app.get('/ingresar', sinCache, leerSesion, (req, res, next) => {
+    // Si salió del panel (la sesión se está cerrando), se cierra ya y pide la clave otra vez.
+    if (req.sesion?.cerrando) { cerrarSesion(req, res); guardar(); return next(); }
+    return req.usuario ? res.redirect(302, '/admin') : next();
+  }, enviarHtml(PAGINA_INGRESAR));
   app.get('/admin', sinCache, leerSesion, (req, res, next) => {
     if (req.renovar) guardar();
-    return req.usuario ? next() : res.redirect(302, '/ingresar');
+    if (!req.usuario) return res.redirect(302, '/ingresar');
+    renovarSesion(req);
+    return next();
   }, enviarHtml(PAGINA_ADMIN));
   // Los archivos del panel no se abren por su nombre (siempre por /admin y /ingresar).
   app.get(['/admin.html', '/ingresar.html'], (_req, res) => res.redirect(301, '/admin'));

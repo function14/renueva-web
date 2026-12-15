@@ -70,6 +70,33 @@ test('un bloqueo guardado con más tiempo se recorta a 1 minuto', async () => {
   db().bloqueos = db().bloqueos.filter((b) => b.clave !== 'cuenta:viejo@renueva.com');
 });
 
+test('al salir del panel la sesión se cierra: la página pública no la mantiene y «Ingresar» pide la clave', async () => {
+  const a = navegador();
+  const raiz = base.slice(0, -4);
+  const r = await fetch(base + '/sesion/ingresar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ADMIN) });
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const pedir = (ruta, extra = {}) => fetch(raiz + ruta, { redirect: 'manual', ...extra, headers: { cookie, ...(extra.headers || {}) } });
+  assert.equal((await pedir('/admin')).status, 200);
+  await pedir('/api/sesion/pestana-cerrada', { method: 'POST' });   // sale del panel
+  assert.equal((await pedir('/api/sitio')).status, 200);             // ve la página pública
+  const s = db().sesiones.find((x) => x.cerrando);
+  assert.ok(s && s.expira - Date.now() <= 20000, 'la página pública no alarga la sesión');
+  assert.equal((await pedir('/ingresar')).status, 200, 'Ingresar muestra el formulario, no entra directo');
+  assert.equal((await pedir('/api/crm/base')).status, 401, 'la sesión ya quedó cerrada');
+  void a;
+});
+
+test('recargar el panel no cierra la sesión', async () => {
+  const raiz = base.slice(0, -4);
+  const r = await fetch(base + '/sesion/ingresar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ADMIN) });
+  const cookie = r.headers.get('set-cookie').split(';')[0];
+  const pedir = (ruta, extra = {}) => fetch(raiz + ruta, { redirect: 'manual', ...extra, headers: { cookie } });
+  await pedir('/api/sesion/pestana-cerrada', { method: 'POST' });
+  assert.equal((await pedir('/admin')).status, 200);
+  assert.equal((await pedir('/api/crm/base')).status, 200);
+  assert.ok(!db().sesiones.some((x) => x.cerrando && x.expira - Date.now() > 60000));
+});
+
 test('5 contraseñas equivocadas bloquean el ingreso', async () => {
   const a = navegador();
   for (let i = 0; i < 4; i++) assert.equal((await a('/sesion/ingresar', { method: 'POST', body: { email: 'admin@renueva.com', clave: 'mala' } })).estado, 401);

@@ -2,7 +2,8 @@
 // - Sesiones guardadas en el servidor: la cookie solo lleva un código al azar; en los datos se guarda su huella
 //   (SHA-256), así que se pueden cerrar en cualquier momento y una copia de los datos no sirve para entrar.
 // - La sesión vence tras 8 horas sin actividad y al cerrar el navegador (cookie sin fecha). Al cerrar la
-//   pestaña, la página avisa y la sesión muere en 20 segundos (si solo se recargó, revive al usarse).
+//   pestaña o salir del panel, la página avisa y la sesión muere en 20 segundos; solo revive si se vuelve a abrir
+//   el panel (recargar). Visitar la página pública no la mantiene viva.
 // - 5 contraseñas equivocadas desde la misma IP o para la misma cuenta → bloqueo de 1 minuto.
 // - Roles: «admin» (todo) y «asesor» (citas, clientes, cotizaciones y chats; no toca la página ni la configuración).
 // - Las secciones delicadas (usuarios, bot) piden otra vez la clave y quedan abiertas 10 minutos.
@@ -124,7 +125,7 @@ export function cerrarSesion(req, res) {
 // La pestaña se está cerrando (o recargando): la sesión vence en 20 s si no vuelve a usarse.
 export function cierrePestana(req) {
   const s = sesionDe(req);
-  if (s) s.expira = Math.min(s.expira, Date.now() + CIERRE_PESTANA_MS);
+  if (s) { s.expira = Math.min(s.expira, Date.now() + CIERRE_PESTANA_MS); s.cerrando = true; }
 }
 
 // Adjunta req.usuario y req.sesion si la sesión es válida; no bloquea.
@@ -136,8 +137,6 @@ export function leerSesion(req, _res, next) {
     if (usuario) {
       req.usuario = usuario;
       req.sesion = s;
-      // Renueva el vencimiento con el uso (se guarda como mucho cada 5 minutos para no escribir en cada clic).
-      if (s.expira - ahora < INACTIVIDAD_MS - 5 * 60 * 1000) { s.expira = ahora + INACTIVIDAD_MS; req.renovar = true; }
     } else {
       db().sesiones = db().sesiones.filter((x) => x !== s);
       req.renovar = true;
@@ -146,9 +145,22 @@ export function leerSesion(req, _res, next) {
   next();
 }
 
+// Solo el uso del panel mantiene viva la sesión (la página pública no). Se guarda como mucho cada 5 minutos.
+export function renovarSesion(req) {
+  const s = req.sesion;
+  if (!s) return;
+  const ahora = Date.now();
+  if (s.cerrando || s.expira - ahora < INACTIVIDAD_MS - 5 * 60 * 1000) {
+    s.cerrando = false;
+    s.expira = ahora + INACTIVIDAD_MS;
+    guardar();
+  }
+}
+
 export const requiere = (...roles) => (req, res, next) => {
   if (!req.usuario) return res.status(401).json({ error: 'Tu sesión venció. Vuelve a ingresar.' });
   if (roles.length && !roles.includes(req.usuario.rol)) return res.status(403).json({ error: 'Tu usuario no tiene permiso para esta sección.' });
+  renovarSesion(req);
   next();
 };
 
