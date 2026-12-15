@@ -10,7 +10,8 @@
 //    No necesita un servidor encendido: funciona en Vercel.
 // 2. «externo»: un bot propio (por ejemplo el bot de CENFIA en el servidor). La página le avisa por webhook de
 //    cada cita nueva o cambio de estado, y el bot puede leer los datos en /api/bot/info y crear citas en
-//    /api/bot/solicitudes, siempre con la clave compartida.
+//    /api/bot/solicitudes, siempre con la clave compartida. Si además registra cada mensaje en /api/bot/mensajes,
+//    los chats se ven en el panel y las respuestas del asesor le llegan al bot (evento «mensaje.enviar»).
 import crypto from 'node:crypto';
 import { db, guardar, nuevoId } from './db.js';
 import { proximaRevision, pareceMoto, fechaLarga } from '../public/js/rtm.js';
@@ -195,6 +196,7 @@ export function verificarFirmaMeta(cuerpoCrudo, firma, appSecret) {
 export async function enviarWhatsApp(telefono, contenido) {
   const b = configBot();
   if (b.modo === 'qr') return ponerEnSalida(telefono, typeof contenido === 'string' ? contenido : '');
+  if (b.modo === 'externo') return enviarPorBotExterno(telefono, typeof contenido === 'string' ? contenido : '');
   const { telefonoId, token } = b.cloud;
   if (!telefonoId || !token) throw new Error('Falta el ID del número o el token de Meta.');
   const cuerpo = typeof contenido === 'string'
@@ -347,15 +349,56 @@ export async function mensajeConector({ telefono, nombre, texto, tipo = 'text', 
   return respuesta;
 }
 
+// ---------- Bot propio (modo «externo») ----------
+// POST firmado a la URL del bot: X-CDA-Firma = sha256=HMAC(cuerpo, clave compartida).
+async function postBotExterno(datos) {
+  const { url, secreto } = configBot().externo;
+  if (!url) throw new Error('Falta la dirección (URL) de tu bot.');
+  const cuerpo = JSON.stringify({ ...datos, negocio: db().config.nombre, fecha: new Date().toISOString() });
+  const firma = crypto.createHmac('sha256', secreto).update(cuerpo).digest('hex');
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Firma': `sha256=${firma}` }, body: cuerpo, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`El bot respondió ${r.status}.`);
+  return r;
+}
+
+// Respuesta de un asesor desde el panel: la envía el bot propio por su WhatsApp.
+async function enviarPorBotExterno(telefono, texto) {
+  const tel = String(telefono).replace(/\D/g, '');
+  if (!tel || !texto) throw new Error('Falta el número o el mensaje.');
+  if (!configBot().activo) throw new Error('El bot está apagado en el panel.');
+  try { await postBotExterno({ evento: 'mensaje.enviar', telefono: tel, texto: texto.slice(0, 4000) }); }
+  catch (err) {
+    const mensaje = `No se pudo enviar por tu bot: ${err.message}`;
+    configBot().ultimoError = { fecha: new Date().toISOString(), mensaje };
+    throw new Error(mensaje);
+  }
+  return { enviado: true };
+}
+
+// El bot propio registra cada mensaje (del cliente o suyo) para que se vea en Chats.
+// Devuelve el estado del chat: si es «asesor», el bot no debe contestar.
+export function mensajeExterno({ telefono, nombre, de, texto, id, escalado }) {
+  const b = configBot();
+  b.ultimaActividad = new Date().toISOString();
+  const tel = String(telefono || '').replace(/\D/g, '').slice(0, 20);
+  if (!tel || !['cliente', 'bot'].includes(de)) return null;
+  const c = conversacionDe(tel, String(nombre || '').slice(0, 80));
+  const duplicado = id && c.vistos?.includes(String(id));
+  if (id && !duplicado) c.vistos = [...(c.vistos || []).slice(-30), String(id)];
+  if (!duplicado) anotar(c, de, String(texto || '').slice(0, 4000) || '[sin texto]');
+  if (de === 'bot' && escalado && c.estado !== 'asesor') {
+    c.estado = 'asesor';
+    c.pidioAsesor = new Date().toISOString();
+  }
+  guardar();
+  return { conversacion: c.id, estado: c.estado };
+}
+
 // ---------- Avisos de citas (los tres modos) ----------
 async function avisarExterno(evento, solicitud) {
-  const { url, secreto } = configBot().externo;
-  if (!url) return;
-  const cuerpo = JSON.stringify({ evento, negocio: db().config.nombre, solicitud, fecha: new Date().toISOString() });
-  const firma = crypto.createHmac('sha256', secreto).update(cuerpo).digest('hex');
+  if (!configBot().externo.url) return;
   try {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Firma': `sha256=${firma}` }, body: cuerpo, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error(`El bot respondió ${r.status}.`);
+    await postBotExterno({ evento, solicitud });
   } catch (err) {
     configBot().ultimoError = { fecha: new Date().toISOString(), mensaje: `No se pudo avisar al bot: ${err.message}` };
   }

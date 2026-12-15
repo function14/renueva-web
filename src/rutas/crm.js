@@ -29,7 +29,8 @@ crm.get('/base', (req, res) => {
       ...d.escuelas.map(({ id: i, nombre: n, direccion }) => ({ id: i, nombre: n, categorias: [], direccion, tipo: 'escuelas' })),
     ],
     pagos: Object.fromEntries(Object.entries(d.config.pagos || {}).map(([k, p]) => [k, { nombre: p.nombre, activo: p.activo }])),
-    botCloud: Boolean(configBot().activo && ['cloud', 'qr'].includes(configBot().modo)),
+    // Se puede escribir por WhatsApp desde el panel (Meta, conector QR o el bot propio con su URL).
+    botCloud: Boolean(configBot().activo && (['cloud', 'qr'].includes(configBot().modo) || (configBot().modo === 'externo' && configBot().externo.url))),
   });
 });
 

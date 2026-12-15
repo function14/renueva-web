@@ -174,7 +174,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
   function vistaExterno(c) {
     return `<div class="tarjeta" data-modo-panel="externo">
       <h2>Tu propio bot</h2>
-      <p class="nota-ayuda">Úsalo si ya tienes un bot de WhatsApp funcionando (por ejemplo el bot de CENFIA en el servidor). La página le avisa de cada cita nueva o cambio de estado, y el bot puede leer precios, sedes y CRC, y agendar citas.</p>
+      <p class="nota-ayuda">Úsalo si ya tienes un bot de WhatsApp funcionando (por ejemplo el bot de CENFIA en el servidor). La página le avisa de cada cita nueva o cambio de estado, y el bot puede leer precios, sedes y CRC, y agendar citas. Si el bot registra sus mensajes, sus chats se ven en «Chats» y desde ahí se le responde al cliente.</p>
       <div class="rejilla">
         <label class="campo ancho">Dirección (URL) de tu bot que recibe los avisos<input name="externo.url" value="${v(c.externo.url)}" placeholder="https://mi-bot.com/webhook/cda"></label>
         ${campoCopiar('Clave compartida', c.externo.secreto, '(el bot la usa en cada consulta)')}
@@ -188,6 +188,8 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
           <li><code>GET /api/bot/info</code> devuelve negocio, horario, servicios con precios, sedes, CRC, pagos y preguntas frecuentes.</li>
           <li><code>POST /api/bot/solicitudes</code> con <code>{ nombre, telefono, servicio, sedeId, placa, categoria (moto|liviano|pesado), fecha (AAAA-MM-DD), pago }</code> crea la cita y devuelve su código.</li>
           <li>Avisos a tu URL: <code>POST</code> con <code>{ evento: "solicitud.nueva" | "solicitud.estado" | "prueba", negocio, solicitud, fecha }</code> y la firma <code>X-CDA-Firma: sha256=HMAC(cuerpo, clave)</code>.</li>
+          <li>Chats: <code>POST /api/bot/mensajes</code> con <code>{ telefono, nombre, de: "cliente" | "bot", texto, id, escalado }</code> registra cada mensaje y devuelve <code>{ estado: "bot" | "asesor" }</code>; con «asesor» el bot no contesta.</li>
+          <li>Respuestas del asesor: llegan a tu URL como <code>{ evento: "mensaje.enviar", telefono, texto }</code>, con la misma firma; el bot las envía por WhatsApp.</li>
         </ul>
       </details>
     </div>`;
@@ -205,7 +207,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
           <span class="chat-fecha">${fecha(c.actualizada)}</span>
         </button></li>`).join('')}</ul>
         <div class="chat-panel">${abierta ? vistaChat() : '<p class="vacio">Elige una conversación para verla y responder.</p>'}</div>
-      </div>` : `<p class="vacio">Todavía no hay conversaciones. ${['cloud', 'qr'].includes(estado.config.modo) ? 'Aparecen aquí cuando alguien le escribe al número de WhatsApp conectado.' : 'Aparecen aquí cuando se conecta WhatsApp en «Bot de WhatsApp». (Si usas tu propio bot, sus chats se ven en ese bot.)'}</p>`}
+      </div>` : `<p class="vacio">Todavía no hay conversaciones. ${['cloud', 'qr', 'externo'].includes(estado.config.modo) ? 'Aparecen aquí cuando alguien le escribe al número de WhatsApp conectado.' : 'Aparecen aquí cuando se conecta WhatsApp en «Bot de WhatsApp».'}</p>`}
     </div>`;
   }
 
@@ -222,7 +224,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
         </div>
       </div>
       <ol class="chat-mensajes">${c.mensajes.map((m) => `<li class="msg ${m.de}"><span class="msg-de">${quien[m.de] || m.de}</span><p>${v(m.texto).replace(/\n/g, '<br>')}</p><time>${fecha(m.fecha)}</time></li>`).join('')}</ol>
-      ${['cloud', 'qr'].includes(estado.config.modo) ? `<form class="chat-responder" id="f-responder">
+      ${['cloud', 'qr', 'externo'].includes(estado.config.modo) ? `<form class="chat-responder" id="f-responder">
         <textarea name="texto" rows="2" placeholder="Escribe tu respuesta…" required></textarea>
         <button class="boton" type="submit">Enviar</button>
       </form>

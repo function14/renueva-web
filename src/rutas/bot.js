@@ -5,7 +5,7 @@ import { db, guardar } from '../db.js';
 import QRCode from 'qrcode';
 import { requiere, registrar, claveMaestraCorrecta, minutosBloqueo, anotarFallo, limpiarFallos, ipDe } from '../auth.js';
 import { exigir, texto } from '../negocio.js';
-import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu, estadoQr, recibirEstadoConector, marcarEnviados, mensajeConector } from '../bot.js';
+import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu, estadoQr, recibirEstadoConector, marcarEnviados, mensajeConector, mensajeExterno } from '../bot.js';
 import { crearSolicitud } from './publico.js';
 
 // ---------- Webhook de Meta (WhatsApp Cloud API) ----------
@@ -80,6 +80,16 @@ botApi.get('/info', (_req, res) => {
 botApi.post('/solicitudes', (req, res) => {
   const s = crearSolicitud(req.body, 'bot');
   res.status(201).json({ codigo: s.codigo, id: s.id });
+});
+
+// El bot registra cada mensaje para que se vea en «Chats». Responde el estado del chat: con «asesor» el bot calla.
+botApi.post('/mensajes', (req, res) => {
+  const m = req.body || {};
+  exigir(['cliente', 'bot'].includes(m.de), 'El campo «de» debe ser «cliente» o «bot».');
+  exigir(String(m.telefono || '').replace(/\D/g, '').length >= 6, 'Falta el teléfono del cliente.');
+  exigir(texto(m.texto, 4000), 'Falta el texto del mensaje.');
+  const r = mensajeExterno({ telefono: m.telefono, nombre: texto(m.nombre, 80), de: m.de, texto: texto(m.texto, 4000), id: texto(m.id, 120), escalado: m.escalado === true });
+  res.json(r);
 });
 
 // ---------- Pestaña «Bot de WhatsApp» del panel ----------

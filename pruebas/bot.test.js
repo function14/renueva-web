@@ -119,6 +119,41 @@ test('un bot externo lee los datos y agenda con su clave', async () => {
   assert.ok(db().solicitudes.some((s) => s.origen === 'bot'));
 });
 
+test('un bot externo registra sus chats en el panel y recibe las respuestas del asesor firmadas', async () => {
+  await pedir('/admin/bot', { method: 'PUT', body: { activo: true, modo: 'externo', externo: { url: 'https://bot.ejemplo.com/cda' } } });
+  const clave = (await pedir('/admin/bot')).json.config.externo.secreto;
+  const recibidos = [];
+  globalThis.fetch = async (url, op) => {
+    if (!String(url).startsWith('https://bot.ejemplo.com')) return fetchReal(url, op);
+    recibidos.push({ cuerpo: op.body, firma: op.headers['X-CDA-Firma'] });
+    return new Response('{}', { status: 200 });
+  };
+  const auth = { authorization: `Bearer ${clave}` };
+  assert.equal((await pedir('/bot/mensajes', { method: 'POST', body: { telefono: '573004443322', de: 'cliente', texto: 'hola' } })).estado, 401);
+  assert.equal((await pedir('/bot/mensajes', { method: 'POST', headers: auth, body: { telefono: '573004443322', de: 'otro', texto: 'x' } })).estado, 400);
+  const r1 = await pedir('/bot/mensajes', { method: 'POST', headers: auth, body: { telefono: '573004443322', nombre: 'Luis', de: 'cliente', texto: 'hola', id: 'ext-1' } });
+  assert.equal(r1.json.estado, 'bot');
+  await pedir('/bot/mensajes', { method: 'POST', headers: auth, body: { telefono: '573004443322', de: 'cliente', texto: 'hola', id: 'ext-1' } }); // repetido
+  const r2 = await pedir('/bot/mensajes', { method: 'POST', headers: auth, body: { telefono: '573004443322', de: 'bot', texto: 'Te paso con un asesor', escalado: true } });
+  assert.equal(r2.json.estado, 'asesor');
+  const c = db().conversaciones.find((x) => x.telefono === '573004443322');
+  assert.deepEqual(c.mensajes.map((m) => [m.de, m.texto]), [['cliente', 'hola'], ['bot', 'Te paso con un asesor']]);
+  assert.equal(c.nombre, 'Luis');
+
+  // El asesor responde desde el panel: el bot propio recibe el evento firmado
+  assert.equal((await pedir(`/admin/bot/conversaciones/${c.id}/responder`, { method: 'POST', body: { texto: 'Hola Luis, soy Camila' } })).estado, 200);
+  const ultimo = recibidos.at(-1);
+  const evento = JSON.parse(ultimo.cuerpo);
+  assert.equal(evento.evento, 'mensaje.enviar');
+  assert.equal(evento.telefono, '573004443322');
+  assert.equal(ultimo.firma, `sha256=${crypto.createHmac('sha256', clave).update(ultimo.cuerpo).digest('hex')}`);
+
+  // Devolver al bot: el siguiente mensaje del cliente vuelve a estado «bot»
+  await pedir(`/admin/bot/conversaciones/${c.id}`, { method: 'PUT', body: { estado: 'bot' } });
+  const r3 = await pedir('/bot/mensajes', { method: 'POST', headers: auth, body: { telefono: '573004443322', de: 'cliente', texto: 'gracias' } });
+  assert.equal(r3.json.estado, 'bot');
+});
+
 test('WhatsApp con código QR (como CENFIA): el conector informa el QR, contesta mensajes y envía lo del panel', async () => {
   // Elegir la conexión con QR y encender el bot
   const conf = await pedir('/admin/bot', { method: 'PUT', body: { activo: true, modo: 'qr', numeroAviso: '573009998877' } });
