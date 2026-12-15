@@ -2,6 +2,7 @@
 // «Página web» y «Configuración» solo para administradores.
 import { iniciarBot } from './admin-bot.js';
 import { vistaInicio, vistaCitas, vistaClientes, vistaCotizaciones, vistaUsuarios, vistaSeguridad } from './panel-crm.js';
+import { SECCIONES, COLORES, aplicarColores } from './textos-base.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -58,6 +59,8 @@ async function guardarCon(form, accion, mensaje = 'Cambios guardados. Ya se ven 
 async function recargar() {
   base = await api('/crm/base');
   if (base.yo.rol === 'admin') datos = await api('/admin/todo');
+  // El panel usa el mismo color principal que la página.
+  if (datos) aplicarColores(datos.config.colores);
   document.body.dataset.rol = base.yo.rol;
   $('#yo').innerHTML = `<strong>${esc(base.yo.nombre)}</strong>${base.yo.rol === 'admin' ? 'Administrador' : 'Asesor'}`;
   await contadores();
@@ -109,7 +112,7 @@ function pintar() {
     vista().catch((err) => { contenido.innerHTML = `<p class="vacio">${esc(err.message)}</p>`; });
     return;
   }
-  const vistas = { textos, servicios, sedes, centros, escuelas, pagos, preguntas, cuenta };
+  const vistas = { textos, secciones, colores, servicios, sedes, centros, escuelas, pagos, preguntas, cuenta };
   // Los <details> abiertos se conservan al volver a pintar después de guardar.
   const abiertos = $$('details[open]', contenido).map((d) => d.dataset.id);
   contenido.innerHTML = vistas[pestana]();
@@ -117,7 +120,19 @@ function pintar() {
   conectar[pestana]?.();
 }
 
-const cabeza = (titulo, texto, extra = '') => `<div class="cabeza"><div><h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div>${extra}</div>`;
+const ANCLA = { textos: '#inicio', secciones: '', colores: '', servicios: '#servicios', sedes: '#sedes', centros: '#crc', escuelas: '#escuelas', pagos: '#pagos', preguntas: '#preguntas' };
+const verEnPagina = (ancla = '') => `<a class="boton boton-claro ver-en-pagina" href="/${ancla}" target="_blank" rel="noopener">Ver en la página ↗</a>`;
+const cabeza = (titulo, texto, extra = '') => `<div class="cabeza"><div><h1>${titulo}</h1>${texto ? `<p>${texto}</p>` : ''}</div>${extra || (pestana in ANCLA ? verEnPagina(ANCLA[pestana]) : '')}</div>`;
+// Campo de foto reutilizable: vista previa, subir, quitar. «sin» es el valor que significa «sin foto».
+const campoFoto = (nombre, valor, etiqueta, { porDefecto = '', sin = '' } = {}) => `<div class="foto-campo" data-sin="${sin}">
+      <img src="${valor === '-' ? '/favicon.svg' : v(valor || porDefecto) || '/favicon.svg'}" alt="" data-vista-foto data-por-defecto="${v(porDefecto)}">
+      <div class="campo">${etiqueta}
+        <input type="file" accept="image/*" data-subir-foto>
+        <input type="hidden" name="${nombre}" value="${v(valor)}">
+        <small>Se reduce sola antes de subirla. Mejor horizontal.</small>
+        <span class="acciones"><button type="button" class="boton boton-claro" data-quitar-foto>Quitar foto</button>${porDefecto ? '<button type="button" class="boton boton-claro" data-foto-original>Volver a la original</button>' : ''}</span>
+      </div>
+    </div>`;
 const v = (x) => esc(x ?? '');
 const checked = (b) => (b ? ' checked' : '');
 
@@ -147,6 +162,48 @@ function textos() {
     </form>`;
 }
 
+// ---------- Textos y fotos de cada sección ----------
+function secciones() {
+  const t = datos.config.textos || {};
+  const f = datos.config.fotos || {};
+  return `${cabeza('Textos y fotos de la página', 'Cambia los títulos, textos, listas y fotos de cada parte de la página. Si borras un texto, esa línea no se muestra. «Volver al original» deja el texto con que se entregó la página.', verEnPagina())}
+    <form id="f-secciones" class="items">${SECCIONES.map((sec, i) => `
+      <details class="item" data-id="sec-${i}">
+        <summary><span></span><span><span class="item-titulo">${esc(sec.titulo)}</span><br><span class="item-sub">${sec.textos.length} texto${sec.textos.length === 1 ? '' : 's'}${sec.fotos ? ` · ${sec.fotos.length} foto${sec.fotos.length === 1 ? '' : 's'}` : ''}</span></span>
+          <a class="item-estado" href="/${sec.ancla}" target="_blank" rel="noopener">Ver ↗</a></summary>
+        <div class="tarjeta-interna">
+          ${(sec.fotos || []).map((x) => campoFoto(`f.${x.clave}`, f[x.clave], esc(x.etiqueta), { porDefecto: x.foto, sin: '-' })).join('')}
+          <div class="rejilla">${sec.textos.map((x) => {
+            const valor = t[x.clave] ?? x.texto;
+            const campo = x.lista || x.largo ? `<textarea name="t.${x.clave}" rows="${x.lista ? 5 : 3}" data-original="${v(x.texto)}">${v(valor)}</textarea>` : `<input name="t.${x.clave}" value="${v(valor)}" data-original="${v(x.texto)}">`;
+            return `<label class="campo${x.lista || x.largo ? ' ancho' : ''}">${esc(x.etiqueta)} <button type="button" class="enlace-mini" data-original-texto>Volver al original</button>${campo}</label>`;
+          }).join('')}</div>
+        </div>
+      </details>`).join('')}
+      <div class="acciones guardar-fijo"><button class="boton" type="submit">Guardar textos y fotos</button></div>
+    </form>`;
+}
+
+// ---------- Colores ----------
+function colores() {
+  const c = datos.config.colores || {};
+  return `${cabeza('Colores', 'Los colores de la página y del panel. Vienen del logo de renueva.com; puedes cambiarlos y ver el resultado antes de guardar.', verEnPagina())}
+    <form class="tarjeta" id="f-colores">
+      <div class="colores-rejilla">${COLORES.map((x) => `
+        <label class="color-campo"><input type="color" name="${x.clave}" value="${v(c[x.clave] || x.valor)}" data-original="${x.valor}"><span><b>${esc(x.etiqueta)}</b><small data-hex>${esc(c[x.clave] || x.valor)}</small></span></label>`).join('')}
+      </div>
+      <div class="muestra-colores" aria-hidden="true">
+        <span class="muestra-boton">Botón principal</span>
+        <span class="muestra-degradado"></span>
+        <span class="muestra-chip m-turquesa">Examen médico</span><span class="muestra-chip m-verde">SOAT</span><span class="muestra-chip m-naranja">Escuelas</span>
+      </div>
+      <div class="acciones">
+        <button class="boton" type="submit">Guardar colores</button>
+        <button class="boton boton-claro" type="button" id="colores-logo">Volver a los colores del logo</button>
+      </div>
+    </form>`;
+}
+
 // ---------- Servicios ----------
 function precioFila(p = {}) {
   return `<div class="precios-fila">
@@ -163,36 +220,37 @@ function servicios() {
       <details class="item" data-id="${s.id}">
         <summary><span></span><span><span class="item-titulo">${esc(s.nombre)}</span><br><span class="item-sub">${s.precios.length ? s.precios.map((p) => `${esc(p.etiqueta)} ${pesos(p.valor)}`).join(' · ') : 'Sin precio fijo'}</span></span>
           <span class="item-estado${s.visible ? '' : ' oculta'}">${s.visible ? 'Visible' : 'Oculto'}</span></summary>
-        <form data-coleccion="servicios" data-registro="${s.id}">
+        ${formServicio(s)}
+      </details>`).join('')}
+      <details class="item" data-id="nuevo-servicio"><summary><span></span><span class="item-titulo">+ Agregar un servicio</span><span></span></summary>${formServicio({ visible: true, orden: datos.servicios.length + 1, incluye: [], precios: [] })}</details>
+    </div>`;
+}
+
+const FOTO_SERVICIO = { tecnomecanica: 'cda-frenos', crc: 'crc-optometria', curso: 'curso-volante', soat: 'soat-bogota' };
+function formServicio(s) {
+  return `<form data-coleccion="servicios" data-registro="${s.id || ''}">
+          ${campoFoto('foto', s.foto, 'Foto del servicio <small>(opcional)</small>', { porDefecto: FOTO_SERVICIO[s.id] ? `/img/fotos/${FOTO_SERVICIO[s.id]}.webp` : '', sin: '-' })}
           <div class="rejilla">
             <label class="campo">Nombre<input name="nombre" value="${v(s.nombre)}" required></label>
             <label class="campo">Nombre corto<input name="corto" value="${v(s.corto)}"></label>
             <label class="campo ancho">Descripción<textarea name="resumen">${v(s.resumen)}</textarea></label>
-            <label class="campo ancho">Qué incluye <small>(uno por línea)</small><textarea name="incluye" rows="6">${v(s.incluye.join('\n'))}</textarea></label>
+            <label class="campo ancho">Qué incluye <small>(uno por línea)</small><textarea name="incluye" rows="6">${v((s.incluye || []).join('\n'))}</textarea></label>
           </div>
           <div class="campo">Precios</div>
-          <div class="precios" data-precios>${s.precios.map(precioFila).join('')}</div>
+          <div class="precios" data-precios>${(s.precios || []).map(precioFila).join('')}</div>
           <div class="acciones"><button type="button" class="boton boton-claro" data-agregar-precio>Agregar precio</button></div>
           <div class="acciones">
             <label class="casilla"><input type="checkbox" name="visible"${checked(s.visible)}> Mostrar en la página</label>
             <label class="campo" style="width:110px">Orden<input name="orden" type="number" value="${v(s.orden)}"></label>
           </div>
-          <div class="acciones"><button class="boton" type="submit">Guardar servicio</button></div>
-        </form>
-      </details>`).join('')}</div>`;
+          <div class="acciones"><button class="boton" type="submit">${s.id ? 'Guardar servicio' : 'Crear servicio'}</button>${s.id ? `<button type="button" class="boton boton-peligro" data-borrar="servicios" data-nombre="${v(s.nombre)}">Eliminar servicio</button>` : ''}</div>
+        </form>`;
 }
 
 // ---------- CDA aliados (en los datos se llaman «sedes») ----------
 function formSede(s = { categorias: ['moto', 'liviano'], visible: true }) {
   return `<form data-coleccion="sedes" data-registro="${s.id || ''}">
-    <div class="foto-campo">
-      <img src="${v(s.foto) || '/favicon.svg'}" alt="" data-vista-foto>
-      <div class="campo">Foto de la fachada <small>(opcional)</small>
-        <input type="file" accept="image/*" data-subir-foto>
-        <input type="hidden" name="foto" value="${v(s.foto)}">
-        <small>Se reduce sola antes de subirla. Mejor horizontal.</small>
-      </div>
-    </div>
+    ${campoFoto('foto', s.foto, 'Foto del CDA <small>(opcional; sin foto sale una ficha de color)</small>')}
     <div class="rejilla">
       <label class="campo">Nombre del CDA<input name="nombre" value="${v(s.nombre)}" required></label>
       <label class="campo">Zona <small>(ej. Fontibón)</small><input name="zona" value="${v(s.zona)}"></label>
@@ -265,14 +323,7 @@ function centros() {
 // ---------- Escuelas de conducción ----------
 function formEscuela(e = { categorias: ['A2', 'B1', 'C1'], visible: true }) {
   return `<form data-coleccion="escuelas" data-registro="${e.id || ''}">
-    <div class="foto-campo">
-      <img src="${v(e.foto) || '/favicon.svg'}" alt="" data-vista-foto>
-      <div class="campo">Foto <small>(opcional)</small>
-        <input type="file" accept="image/*" data-subir-foto>
-        <input type="hidden" name="foto" value="${v(e.foto)}">
-        <small>Se reduce sola antes de subirla. Mejor horizontal.</small>
-      </div>
-    </div>
+    ${campoFoto('foto', e.foto, 'Foto <small>(opcional)</small>')}
     <div class="rejilla">
       <label class="campo">Nombre de la escuela<input name="nombre" value="${v(e.nombre)}" required></label>
       <label class="campo">Ciudad<input name="ciudad" value="${v(e.ciudad)}"></label>
@@ -402,8 +453,19 @@ function conectarColecciones() {
   for (const input of $$('[data-subir-foto]', contenido)) input.addEventListener('change', () => subirFoto(input));
 }
 
-// Filas de precios (un solo escuchador para todo el panel).
+// Filas de precios y botones de foto (un solo escuchador para todo el panel).
 contenido.addEventListener('click', (e) => {
+  const bloque = e.target.closest('.foto-campo');
+  if (bloque && e.target.matches('[data-quitar-foto]')) {
+    bloque.querySelector('input[type=hidden]').value = bloque.dataset.sin || '';
+    bloque.querySelector('[data-vista-foto]').src = '/favicon.svg';
+    avisar('Foto quitada. Pulsa «Guardar» para que se aplique en la página.');
+  }
+  if (bloque && e.target.matches('[data-foto-original]')) {
+    bloque.querySelector('input[type=hidden]').value = '';
+    bloque.querySelector('[data-vista-foto]').src = bloque.querySelector('[data-vista-foto]').dataset.porDefecto;
+    avisar('Vuelve la foto original. Pulsa «Guardar» para aplicarlo.');
+  }
   if (e.target.matches('[data-agregar-precio]')) e.target.closest('form').querySelector('[data-precios]').insertAdjacentHTML('beforeend', precioFila());
   if (e.target.matches('[data-quitar-precio]')) e.target.closest('.precios-fila').remove();
 });
@@ -421,8 +483,9 @@ async function subirFoto(input) {
     lienzo.height = Math.round(imagen.height * escala);
     lienzo.getContext('2d').drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
     const { url } = await api('/admin/fotos', { method: 'POST', body: { datos: lienzo.toDataURL('image/jpeg', 0.82) } });
-    form.querySelector('[name=foto]').value = url;
-    form.querySelector('[data-vista-foto]').src = url;
+    const bloque = input.closest('.foto-campo') || form;
+    bloque.querySelector('input[type=hidden]').value = url;
+    bloque.querySelector('[data-vista-foto]').src = url;
     avisar('Foto lista. Ahora pulsa «Guardar» para dejarla.');
   } catch (err) {
     avisar(err.message || 'No se pudo leer la foto.', true);
@@ -430,6 +493,41 @@ async function subirFoto(input) {
 }
 
 const conectar = {
+  secciones() {
+    const form = $('#f-secciones');
+    form.addEventListener('click', (e) => {
+      if (!e.target.matches('[data-original-texto]')) return;
+      e.preventDefault();
+      const campo = e.target.parentElement.querySelector('input, textarea');
+      campo.value = campo.dataset.original;
+      campo.focus();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cuerpo = { textos: {}, fotos: {} };
+      for (const [k, val] of new FormData(form)) {
+        if (typeof val !== 'string') continue;
+        if (k.startsWith('t.')) cuerpo.textos[k.slice(2)] = val;
+        if (k.startsWith('f.')) cuerpo.fotos[k.slice(2)] = val;
+      }
+      guardarCon(form, () => api('/admin/config', { method: 'PUT', body: cuerpo }), 'Textos y fotos guardados. Ya se ven en la página.');
+    });
+    for (const input of $$('[data-subir-foto]', contenido)) input.addEventListener('change', () => subirFoto(input));
+  },
+  colores() {
+    const form = $('#f-colores');
+    const vistaPrevia = () => {
+      const valores = Object.fromEntries(new FormData(form));
+      aplicarColores(valores);
+      for (const i of $$('input[type=color]', form)) i.closest('label').querySelector('[data-hex]').textContent = i.value;
+    };
+    form.addEventListener('input', vistaPrevia);
+    $('#colores-logo').addEventListener('click', () => { for (const i of $$('input[type=color]', form)) i.value = i.dataset.original; vistaPrevia(); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      guardarCon(form, () => api('/admin/config', { method: 'PUT', body: { colores: Object.fromEntries(new FormData(form)) } }), 'Colores guardados en la página y el panel.');
+    });
+  },
   textos() {
     const form = $('#f-textos');
     form.addEventListener('submit', (e) => { e.preventDefault(); guardarCon(form, () => api('/admin/config', { method: 'PUT', body: Object.fromEntries(new FormData(form)) })); });

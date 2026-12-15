@@ -16,6 +16,7 @@ const enlace = (v) => { const t = texto(v, 500); return t === '' || /^(https?:\/
 // Cómo se limpia cada colección editable. Cada función recibe lo enviado y devuelve el registro.
 const LIMPIAR = {
   servicios: (b) => ({
+    foto: b.foto === '-' ? '-' : enlace(b.foto),
     nombre: texto(b.nombre, 80), corto: texto(b.corto, 30), resumen: texto(b.resumen, 300), incluye: lista(b.incluye),
     precios: (Array.isArray(b.precios) ? b.precios : []).slice(0, 6).map((p) => ({
       categoria: texto(p.categoria, 20).replace(/[^\w-]/g, '') || 'liviano', etiqueta: texto(p.etiqueta, 40), valor: Math.max(0, Math.round(numero(p.valor) ?? 0)),
@@ -70,9 +71,23 @@ admin.put('/config', (req, res) => {
     }
   }
   if (b.soat) c.soat = { texto: texto(b.soat.texto, 300), enlace: enlace(b.soat.enlace) };
+  // Textos de las secciones, fotos sueltas y colores (claves de public/js/textos-base.js)
+  const clave = (k) => /^[a-zA-Z0-9]{1,30}$/.test(k);
+  if (b.textos && typeof b.textos === 'object') {
+    c.textos ??= {};
+    for (const [k, val] of Object.entries(b.textos).slice(0, 80)) if (clave(k)) c.textos[k] = String(val ?? '').replace(/\r/g, '').trim().slice(0, 800);
+  }
+  if (b.fotos && typeof b.fotos === 'object') {
+    c.fotos ??= {};
+    for (const [k, val] of Object.entries(b.fotos).slice(0, 40)) if (clave(k)) c.fotos[k] = val === '-' ? '-' : enlace(val);
+  }
+  if (b.colores && typeof b.colores === 'object') {
+    c.colores = {};
+    for (const k of ['principal', 'turquesa', 'verde', 'naranja']) if (/^#[0-9a-f]{6}$/i.test(b.colores[k] || '')) c.colores[k] = b.colores[k].toLowerCase();
+  }
   exigir(c.nombre, 'El nombre del negocio no puede quedar vacío.');
   guardar();
-  registrar(req, 'Editó textos, contacto o pagos de la página');
+  registrar(req, 'Editó textos, fotos, colores, contacto o pagos de la página');
   const { bot, ...sinBot } = c;
   res.json(sinBot);
 });

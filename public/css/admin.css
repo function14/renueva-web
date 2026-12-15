@@ -290,3 +290,32 @@ body[data-rol='asesor'] [data-rol='admin'] { display: none !important; }
   .indicador strong { font-size: 28px; }
   .cabeza .acciones .boton { flex: 1 1 auto; }
 }
+
+/* ---------- renueva.com: colores del logo y edición de la página ---------- */
+:root { --teal: #14a3b5; --verde: #5fae3f; --acento: #f07a1d; --grad-logo: linear-gradient(90deg, var(--verde), var(--teal) 45%, var(--naranja)); }
+.lateral { background: linear-gradient(180deg, #0c1a2e 0%, #0f2440 100%); }
+.lateral::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--grad-logo); }
+.lateral nav button:hover { background: rgba(255, 255, 255, 0.08); }
+.lateral nav button[aria-current='page'] { background: var(--naranja); color: #fff; box-shadow: inset 4px 0 0 var(--teal); }
+.ver-pagina { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -12px 4px 0; padding: 10px 12px; border-radius: 12px; background: var(--grad-logo); color: #fff; font-weight: 750; text-decoration: none; box-shadow: 0 10px 24px -12px rgba(20, 163, 181, 0.8); transition: transform 200ms, box-shadow 200ms; }
+.ver-pagina:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -12px rgba(20, 163, 181, 0.9); }
+.ver-pagina svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ver-en-pagina { text-decoration: none; }
+.cabeza h1 { position: relative; }
+.cabeza h1::after { content: ''; display: block; width: 56px; height: 4px; border-radius: 99px; margin-top: 10px; background: var(--grad-logo); }
+.boton { border-radius: 10px; }
+.tarjeta-interna { display: grid; gap: 16px; padding: 4px 20px 20px; }
+.enlace-mini { background: none; border: 0; padding: 0 0 0 8px; color: var(--naranja); font: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.guardar-fijo { position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(to top, var(--fondo) 70%, transparent); z-index: 2; }
+.foto-campo .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.colores-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.color-campo { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid #dde4ee; border-radius: 14px; background: #fff; cursor: pointer; }
+.color-campo input { width: 56px; height: 56px; border: 0; padding: 0; background: none; cursor: pointer; }
+.color-campo span { display: grid; gap: 2px; }
+.color-campo small { font-family: ui-monospace, monospace; color: var(--suave); text-transform: uppercase; }
+.muestra-colores { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 6px; padding: 18px; border-radius: 14px; background: #f5f8fc; }
+.muestra-boton { padding: 10px 18px; border-radius: 99px; background: var(--naranja); color: #fff; font-weight: 700; }
+.muestra-degradado { width: 140px; height: 10px; border-radius: 99px; background: var(--grad-logo); }
+.muestra-chip { padding: 6px 12px; border-radius: 99px; font-weight: 700; font-size: 13px; color: #fff; }
+.m-turquesa { background: var(--teal); } .m-verde { background: var(--verde); } .m-naranja { background: var(--acento); }
+@media (max-width: 900px) { .ver-pagina { margin: 0; } .lateral::before { display: none; } }

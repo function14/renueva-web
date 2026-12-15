@@ -209,10 +209,28 @@ function flechas() {
   }
 }
 
+// Isla de WhatsApp: aparece al bajar un poco, con un pequeño saludo la primera vez; se esconde en el pie de página.
+function isla() {
+  const el = document.getElementById('wa-flotante');
+  if (!el) return;
+  const pie = document.querySelector('.pie');
+  let saludo = false, pendiente = false;
+  const revisar = () => {
+    pendiente = false;
+    const enPie = pie && pie.getBoundingClientRect().top < innerHeight - 40;
+    const mostrar = scrollY > 320 && !enPie;
+    el.classList.toggle('visible', mostrar);
+    if (mostrar && !saludo) { saludo = true; setTimeout(() => el.classList.add('saludo'), 700); }
+  };
+  addEventListener('scroll', () => { if (!pendiente) { pendiente = true; requestAnimationFrame(revisar); } }, { passive: true });
+  revisar();
+}
+
 // ---------- Arranque ----------
 tema();
 progreso();
 flechas();
+isla();
 cabecera();
 botones();
 inclinar();

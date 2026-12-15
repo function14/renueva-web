@@ -101,8 +101,8 @@
   <main>
     <section class="seccion servicios" id="servicios" aria-labelledby="t-servicios">
       <div class="sec-titulo">
-        <h2 id="t-servicios">Tu carro y tu licencia al día, en un solo lugar</h2>
-        <p>Tecnomecánica en CDA aliados, examen médico en centros de reconocimiento y cursos en escuelas de conducción.</p>
+        <h2 id="t-servicios" data-t="servTitulo">Tu carro y tu licencia al día, en un solo lugar</h2>
+        <p data-t="servTexto">Tecnomecánica en CDA aliados, examen médico en centros de reconocimiento y cursos en escuelas de conducción.</p>
       </div>
       <div class="servicios-rejilla" id="lista-servicios"></div>
     </section>
@@ -110,8 +110,8 @@
     <!-- Lo vivo de la página: escribe tu placa y te dice cuándo te toca, cuánto vale y dónde hacerla. -->
     <section class="seccion consulta" id="placa" aria-labelledby="t-placa">
       <div class="sec-titulo">
-        <h2 id="t-placa">¿Cuándo te toca la revisión?</h2>
-        <p>Escribe tu placa y la fecha de matrícula. Te decimos cuándo vence, cuánto cuesta y qué CDA te queda mejor.</p>
+        <h2 id="t-placa" data-t="placaTitulo">¿Cuándo te toca la revisión?</h2>
+        <p data-t="placaTexto">Escribe tu placa y la fecha de matrícula. Te decimos cuándo vence, cuánto cuesta y qué CDA te queda mejor.</p>
       </div>
       <form class="consulta-caja" id="form-placa" novalidate>
         <div class="consulta-datos">
@@ -141,13 +141,13 @@
     <section class="seccion precio" id="precios" aria-labelledby="t-precio">
       <div class="precio-caja">
         <div class="precio-izq">
-          <h2 id="t-precio">Precio claro, sin sorpresas</h2>
+          <h2 id="t-precio" data-t="precioTitulo">Precio claro, sin sorpresas</h2>
           <div class="precio-tabs" role="tablist" aria-label="Tipo de vehículo" id="precio-tabs"></div>
           <p class="precio-frase" id="precio-frase">Tecnomecánica <span class="precio-cifra">$340.090</span></p>
           <p class="precio-otros" id="precio-otros"></p>
         </div>
         <div class="precio-der">
-          <ul class="precio-lista" id="precio-incluye">
+          <ul data-t="precioLista" class="precio-lista" id="precio-incluye">
             <li>Certificado cargado al RUNT el mismo día</li>
             <li>Segunda revisión sin costo si algo no aprueba (15 días)</li>
             <li>Paga en línea, en el CDA o a cuotas</li>
@@ -159,8 +159,8 @@
 
     <section class="seccion pagos" id="pagos" aria-labelledby="t-pagos">
       <div class="sec-titulo">
-        <h2 id="t-pagos">Paga como quieras, incluso a cuotas</h2>
-        <p>Sin tarjeta de crédito: con Sistecrédito o Addi solo necesitas tu cédula.</p>
+        <h2 id="t-pagos" data-t="pagosTitulo">Paga como quieras, incluso a cuotas</h2>
+        <p data-t="pagosTexto">Sin tarjeta de crédito: con Sistecrédito o Addi solo necesitas tu cédula.</p>
       </div>
       <div class="carrusel" id="carrusel-pagos" role="region" aria-roledescription="carrusel" aria-label="Formas de pago" style="--n: 4">
         <div class="carrusel-tabs" id="pagos-puntos" role="tablist" aria-label="Elegir forma de pago"></div>
@@ -176,7 +176,7 @@
       <div class="sedes-cabeza">
         <div class="sec-titulo">
           <h2 id="t-sedes"><span id="sedes-cuantas">Cuatro</span> CDA aliados para tu tecnomecánica</h2>
-          <p>Todos atienden motos, carros y pesados. Con tu ubicación te mostramos el más cercano.</p>
+          <p data-t="sedesTexto">Todos atienden motos, carros y pesados. Con tu ubicación te mostramos el más cercano.</p>
         </div>
         <div class="sedes-control">
           <button type="button" class="boton boton-pildora boton-naranja iman" id="btn-ubicacion"><span>Ordenar por cercanía</span></button>
@@ -196,11 +196,11 @@
     <section class="seccion crc" id="crc" aria-labelledby="t-crc">
       <div class="crc-caja">
         <div class="crc-texto">
-          <h2 id="t-crc">Examen médico para tu licencia</h2>
-          <p id="crc-intro">El certificado de aptitud física, mental y de coordinación que pide el tránsito para sacar o renovar la licencia se hace en un CRC (Centro de Reconocimiento de Conductores). Estos son nuestros centros aliados: en el mapa ves los más cercanos a ti.</p>
+          <h2 id="t-crc" data-t="crcTitulo">Examen médico para tu licencia</h2>
+          <p id="crc-intro" data-t="crcTexto">El certificado de aptitud física, mental y de coordinación que pide el tránsito para sacar o renovar la licencia se hace en un CRC (Centro de Reconocimiento de Conductores). Estos son nuestros centros aliados: en el mapa ves los más cercanos a ti.</p>
           <div class="crc-fotos">
-            <figure class="foto-rv"><img src="/img/fotos/crc-foroptero.webp" alt="Equipo para el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
-            <figure class="foto-rv"><img src="/img/fotos/crc-examen.webp" alt="Persona haciendo el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
+            <figure class="foto-rv"><img data-f="crcFoto1" src="/img/fotos/crc-foroptero.webp" alt="Equipo para el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
+            <figure class="foto-rv"><img data-f="crcFoto2" src="/img/fotos/crc-examen.webp" alt="Persona haciendo el examen de visión" width="1100" height="688" loading="lazy" decoding="async"></figure>
           </div>
           <ul class="crc-incluye" id="crc-incluye"></ul>
           <div class="crc-buscar">
@@ -225,35 +225,35 @@
 
     <section class="seccion escuelas" id="escuelas" aria-labelledby="t-escuelas">
       <div class="sec-titulo">
-        <h2 id="t-escuelas">Escuelas de conducción aliadas</h2>
-        <p>Saca tu licencia por primera vez o sube de categoría: moto (A2), carro (B1) y servicio público (C1).</p>
+        <h2 id="t-escuelas" data-t="escuelasTitulo">Escuelas de conducción aliadas</h2>
+        <p data-t="escuelasTexto">Saca tu licencia por primera vez o sube de categoría: moto (A2), carro (B1) y servicio público (C1).</p>
       </div>
       <ul class="escuelas-rejilla" id="lista-escuelas"></ul>
     </section>
 
     <section class="seccion pasos" id="pasos" aria-labelledby="t-pasos">
       <div class="sec-titulo">
-        <h2 id="t-pasos">Tu trámite en 3 pasos</h2>
-        <p>Sin filas y sin vueltas: así de fácil es tener tu carro y tu licencia al día.</p>
+        <h2 id="t-pasos" data-t="pasosTitulo">Tu trámite en 3 pasos</h2>
+        <p data-t="pasosTexto">Sin filas y sin vueltas: así de fácil es tener tu carro y tu licencia al día.</p>
       </div>
       <div class="pasos-caja">
         <ol class="pasos-lista">
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto foto-rv"><img src="/img/fotos/soat-bogota.webp" alt="Semáforos en una calle de Bogotá" width="1100" height="688" loading="lazy" decoding="async"></div>
-            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">1</span><h3>Consulta tu placa</h3><p>Mira cuándo vence tu revisión y cuánto cuesta, en segundos.</p><a href="#placa">Consultar ahora</a></div>
+            <div class="paso-foto foto-rv"><img data-f="paso1Foto" src="/img/fotos/soat-bogota.webp" alt="Semáforos en una calle de Bogotá" width="1100" height="688" loading="lazy" decoding="async"></div>
+            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">1</span><h3 data-t="paso1Titulo">Consulta tu placa</h3><p data-t="paso1Texto">Mira cuándo vence tu revisión y cuánto cuesta, en segundos.</p><a href="#placa">Consultar ahora</a></div>
           </li>
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto foto-rv"><img src="/img/fotos/cda-linea.webp" alt="Línea de revisión técnico-mecánica con un carro en inspección" width="1100" height="688" loading="lazy" decoding="async"></div>
-            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">2</span><h3>Elige tu centro</h3><p>El CDA, el centro médico o la escuela que te quede más cerca.</p><a href="#sedes">Ver CDA aliados</a></div>
+            <div class="paso-foto foto-rv"><img data-f="paso2Foto" src="/img/fotos/cda-linea.webp" alt="Línea de revisión técnico-mecánica con un carro en inspección" width="1100" height="688" loading="lazy" decoding="async"></div>
+            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">2</span><h3 data-t="paso2Titulo">Elige tu centro</h3><p data-t="paso2Texto">El CDA, el centro médico o la escuela que te quede más cerca.</p><a href="#sedes">Ver CDA aliados</a></div>
           </li>
           <li class="paso tarjeta-luz" data-inclinar>
-            <div class="paso-foto foto-rv"><img src="/img/fotos/crc-examen.webp" alt="Examen de visión en un centro de reconocimiento" width="1100" height="688" loading="lazy" decoding="async"></div>
-            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">3</span><h3>Agenda y llega</h3><p>Déjanos tus datos y te confirmamos la hora por WhatsApp.</p><a href="#agendar">Agendar cita</a></div>
+            <div class="paso-foto foto-rv"><img data-f="paso3Foto" src="/img/fotos/crc-examen.webp" alt="Examen de visión en un centro de reconocimiento" width="1100" height="688" loading="lazy" decoding="async"></div>
+            <div class="paso-cuerpo"><span class="paso-num" aria-hidden="true">3</span><h3 data-t="paso3Titulo">Agenda y llega</h3><p data-t="paso3Texto">Déjanos tus datos y te confirmamos la hora por WhatsApp.</p><a href="#agendar">Agendar cita</a></div>
           </li>
         </ol>
         <aside class="llevar" aria-labelledby="t-llevar">
-          <h3 id="t-llevar">Qué llevar el día de tu cita</h3>
-          <ul>
+          <h3 id="t-llevar" data-t="llevarTitulo">Qué llevar el día de tu cita</h3>
+          <ul data-t="llevarLista">
             <li>Licencia de tránsito (tarjeta de propiedad) del vehículo</li>
             <li>SOAT vigente</li>
             <li>Documento de identidad de quien presenta el vehículo</li>
@@ -266,8 +266,8 @@
 
     <section class="seccion faq" id="preguntas" aria-labelledby="t-faq">
       <div class="sec-titulo">
-        <h2 id="t-faq">Lo que más nos preguntan</h2>
-        <p>¿Tienes otra duda? Escríbenos por WhatsApp y te respondemos.</p>
+        <h2 id="t-faq" data-t="faqTitulo">Lo que más nos preguntan</h2>
+        <p data-t="faqTexto">¿Tienes otra duda? Escríbenos por WhatsApp y te respondemos.</p>
       </div>
       <div class="faq-lista" id="lista-preguntas"></div>
     </section>
@@ -275,8 +275,8 @@
     <section class="seccion agendar" id="agendar" aria-labelledby="t-agendar">
       <div class="agendar-caja">
         <div class="agendar-texto">
-          <h2 id="t-agendar">Agenda y llega sin filas</h2>
-          <p>Déjanos tus datos y te confirmamos la hora por WhatsApp. Si eliges pago en línea, pagas apenas termines.</p>
+          <h2 id="t-agendar" data-t="agendarTitulo">Agenda y llega sin filas</h2>
+          <p data-t="agendarTexto">Déjanos tus datos y te confirmamos la hora por WhatsApp. Si eliges pago en línea, pagas apenas termines.</p>
           <ul class="agendar-contacto">
             <li><a id="enlace-whatsapp" href="#">Escribir por WhatsApp</a></li>
             <li><a id="enlace-telefono" href="#" data-c="telefono">316 832 6535</a></li>
@@ -324,7 +324,7 @@
   <footer class="pie">
     <div class="pie-marca">
       <img class="pie-logo" src="/img/logo-renueva.png" alt="renueva.com" width="849" height="286" loading="lazy">
-      <p class="pie-lema">Tecnomecánica, examen médico y cursos de conducción con aliados en Bogotá y la Sabana.</p>
+      <p class="pie-lema" data-t="pieLema">Tecnomecánica, examen médico y cursos de conducción con aliados en Bogotá y la Sabana.</p>
       <a class="boton boton-pildora boton-naranja boton-grande iman" href="#agendar"><span>Agendar ahora</span></a>
     </div>
     <div class="pie-fila">
@@ -357,7 +357,11 @@
     </div>
   </footer>
 
-  <a class="wa-flotante iman" id="wa-flotante" href="#agendar" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg></a>
+  <a class="isla" id="wa-flotante" href="#agendar" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
+    <span class="isla-icono"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.3z"/></svg></span>
+    <span class="isla-texto"><b data-t="islaTitulo">¿Tienes dudas?</b><small data-t="islaTexto">Escríbenos por WhatsApp</small></span>
+    <span class="isla-flecha" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+  </a>
 
   <script src="/vendor/gsap/gsap.min.js"></script>
   <script src="/vendor/leaflet/leaflet.js"></script>

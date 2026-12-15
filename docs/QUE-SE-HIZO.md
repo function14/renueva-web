@@ -4,6 +4,11 @@
 > y los datos de los tres Excel del cliente: 4 CDA aliados (`CENTROS DIAGNOSTICO AUTOMOTRIZ.xlsx`), 5 centros médicos con su valor sencillo y combo
 > (`CENTROS MEDICOS.xlsx`) y 3 escuelas de conducción (`CENTROS DE ENSEÑANZAS.xlsx`). Nueva sección y pestaña del panel **Escuelas**; al agendar,
 > el examen médico se pide en un centro médico y el curso en una escuela (con la categoría A2, B1 o C1). La versión de Auto Más quedó guardada en la etiqueta git `cda-auto-mas-v1`.
+>
+> **15 de diciembre de 2026: todo editable desde el panel.** Pestañas nuevas **Textos y fotos** (títulos, textos, listas y fotos de cada sección, con «Volver al original»)
+> y **Colores** (los 4 colores del logo, con vista previa; se aplican a la página y al panel). En **Servicios** ahora se agregan, eliminan y llevan foto; en CDA, escuelas y
+> secciones hay botón «Quitar foto». Botón **Ver la página** en el menú del panel y «Ver en la página» en cada pestaña. En la página, el botón redondo de WhatsApp pasó a
+> ser una **isla flotante** (aparece al bajar, se esconde en el pie; su texto se cambia en «Textos y fotos»). Los valores originales están en `public/js/textos-base.js`.
 > Lo que sigue describe la página; donde dice «sedes» hoy son los CDA aliados.
 
 Página web de **renueva.com** (tecnomecánica en 4 CDA aliados, examen médico para la licencia en 5 centros de reconocimiento y cursos en 3 escuelas de conducción, en Bogotá y la Sabana), con

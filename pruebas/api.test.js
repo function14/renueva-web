@@ -87,6 +87,23 @@ test('crear, ocultar y borrar una sede; subir foto', async () => {
   assert.equal((await pedir('/admin/fotos', { method: 'POST', body: { datos: 'no es imagen' } })).estado, 400);
 });
 
+test('desde el panel se cambian textos, fotos, colores y se agregan o quitan servicios', async () => {
+  const r = await pedir('/admin/config', { method: 'PUT', body: { textos: { servTitulo: 'Todo en un lugar', 'mal clave': 'x' }, fotos: { crcFoto1: '-', paso1Foto: 'javascript:alert(1)' }, colores: { principal: '#FF0000', verde: 'rojo' } } });
+  assert.equal(r.estado, 200);
+  const { json: sitio } = await pedir('/sitio');
+  assert.equal(sitio.config.textos.servTitulo, 'Todo en un lugar');
+  assert.ok(!('mal clave' in sitio.config.textos));
+  assert.equal(sitio.config.fotos.crcFoto1, '-', 'quitar foto');
+  assert.equal(sitio.config.fotos.paso1Foto, '', 'no acepta enlaces javascript:');
+  assert.deepEqual(sitio.config.colores, { principal: '#ff0000' });
+  const nuevo = await pedir('/admin/servicios', { method: 'POST', body: { nombre: 'Peritaje', resumen: 'Revisión para compra', incluye: ['Chasis', 'Pintura'], precios: [], foto: '-', visible: true } });
+  assert.equal(nuevo.estado, 201);
+  assert.equal(nuevo.json.foto, '-');
+  assert.ok((await pedir('/sitio')).json.servicios.some((x) => x.nombre === 'Peritaje'));
+  assert.equal((await pedir(`/admin/servicios/${nuevo.json.id}`, { method: 'DELETE' })).estado, 200);
+  assert.ok(!(await pedir('/sitio')).json.servicios.some((x) => x.nombre === 'Peritaje'));
+});
+
 test('cambiar la contraseña', async () => {
   assert.equal((await pedir('/admin/clave', { method: 'PUT', body: { actual: 'mala', nueva: 'otraclave123' } })).estado, 400);
   assert.equal((await pedir('/admin/clave', { method: 'PUT', body: { actual: 'renueva2026', nueva: 'otraclave123' } })).estado, 200);

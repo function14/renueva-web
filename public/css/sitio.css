@@ -10,7 +10,7 @@
   --teal: #14a3b5;
   --verde: #5fae3f;
   --acento: #f07a1d;
-  --degradado: linear-gradient(120deg, #0d58ad 0%, #1267c4 40%, #14a3b5 100%);
+  --degradado: linear-gradient(120deg, color-mix(in srgb, var(--naranja) 80%, #000) 0%, var(--naranja) 40%, var(--teal) 100%);
   --placa: #f6c518;
   --radio: 22px;
   --radio-chico: 14px;
@@ -820,12 +820,12 @@ main { position: relative; z-index: 1; }
 }
 
 /* ---------- renueva.com: fotos, colores del logo y animaciones ---------- */
-:root { --grad-logo: linear-gradient(90deg, #5fae3f 0%, #14a3b5 45%, #1267c4 100%); --suave-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+:root { --grad-logo: linear-gradient(90deg, var(--verde) 0%, var(--teal) 45%, var(--naranja) 100%); --suave-ease: cubic-bezier(0.22, 1, 0.36, 1); }
 /* Cada servicio con un color del logo */
-.servicio-tecnomecanica { --color: #1267c4; }
-.servicio-crc { --color: #14a3b5; }
-.servicio-curso { --color: #f07a1d; }
-.servicio-soat { --color: #5fae3f; }
+.servicio-tecnomecanica { --color: var(--naranja); }
+.servicio-crc { --color: var(--teal); }
+.servicio-curso { --color: var(--acento); }
+.servicio-soat { --color: var(--verde); }
 .servicio { padding-top: 0; overflow: hidden; }
 .servicio-icono { background: color-mix(in srgb, var(--color, var(--naranja)) 14%, transparent); color: var(--color, var(--naranja)); margin-top: -46px; position: relative; z-index: 1; box-shadow: 0 0 0 5px var(--tarjeta); background-color: var(--tarjeta); }
 .servicio-icono::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--color, var(--naranja)) 16%, transparent); }
@@ -844,11 +844,11 @@ main { position: relative; z-index: 1; }
 .crc-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 4px; }
 .crc-fotos figure { margin: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--tarjeta-2); }
 /* Etiquetas y detalles con los colores del logo */
-.centro.primero .centro-num { background: #14a3b5; color: #fff; }
-.crc-incluye li { background: color-mix(in srgb, #14a3b5 12%, transparent); color: #0d7f8e; }
+.centro.primero .centro-num { background: var(--teal); color: #fff; }
+.crc-incluye li { background: color-mix(in srgb, var(--teal) 12%, transparent); color: color-mix(in srgb, var(--teal) 70%, #000); }
 [data-tema='oscuro'] .crc-incluye li { color: #6fd6e3; }
 .cinta { background: var(--grad-logo); }
-.boton-naranja, .boton-principal { background-image: linear-gradient(135deg, #1f80e0, #0d58ad); }
+.boton-naranja, .boton-principal { background-image: linear-gradient(135deg, var(--naranja-vivo), color-mix(in srgb, var(--naranja) 80%, #000)); }
 .sec-titulo h2::after, .crc-texto h2::after, .agendar-texto h2::after { content: ''; display: block; width: 72px; height: 5px; border-radius: 99px; margin-top: 18px; background: var(--grad-logo); transform-origin: left; }
 .sede-ficha { background: var(--grad-logo); }
 
@@ -873,3 +873,35 @@ main { position: relative; z-index: 1; }
   .crc-fotos { grid-template-columns: 1fr 1fr; }
   .escuela-cuerpo { padding: 18px; }
 }
+
+/* ---------- Isla flotante de WhatsApp ---------- */
+.wa-flotante { display: none; }
+.isla { position: fixed; right: 22px; bottom: 22px; z-index: 900; display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border-radius: 999px;
+  background: rgba(10, 22, 38, 0.92); color: #fff; text-decoration: none; box-shadow: 0 18px 40px -16px rgba(5, 15, 30, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  transform: translateY(140%) scale(0.9); opacity: 0; transition: transform 700ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 400ms ease, box-shadow 300ms, padding 400ms var(--suave-ease, ease); }
+.isla.visible { transform: none; opacity: 1; }
+.isla::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: var(--grad-logo); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: 0.9; }
+.isla-icono { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #25d366; color: #fff; box-shadow: 0 6px 16px -6px rgba(37, 211, 102, 0.9); }
+.isla-icono svg { width: 26px; height: 26px; fill: currentColor; }
+.isla-icono::after { content: ''; position: absolute; right: 1px; top: 1px; width: 11px; height: 11px; border-radius: 50%; background: #7dffb0; border: 2px solid #0a1626; }
+.isla-texto { display: grid; line-height: 1.2; padding-right: 2px; white-space: nowrap; }
+.isla-texto b { font-size: 0.9375rem; font-weight: 750; }
+.isla-texto small { font-size: 0.8125rem; color: rgba(255, 255, 255, 0.72); }
+.isla-flecha { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.1); transition: transform 300ms var(--suave-ease, ease), background 300ms; }
+.isla-flecha svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.isla:hover { box-shadow: 0 24px 50px -16px rgba(5, 15, 30, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.isla:hover .isla-flecha { transform: translateX(3px); background: #25d366; }
+.isla:active { transform: scale(0.97); }
+.isla.saludo .isla-icono { animation: isla-saludo 900ms ease 1; }
+@keyframes isla-saludo { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+[data-tema='claro'] .isla { background: rgba(10, 22, 38, 0.94); }
+@media (max-width: 600px) {
+  .isla { left: 50%; right: auto; bottom: 14px; translate: -50% 0; padding: 6px 8px 6px 6px; gap: 10px; max-width: calc(100vw - 28px); }
+  .isla-icono { width: 40px; height: 40px; }
+  .isla-icono svg { width: 22px; height: 22px; }
+  .isla-texto b { font-size: 0.875rem; } .isla-texto small { font-size: 0.75rem; }
+  .isla-flecha { width: 30px; height: 30px; }
+  .pie { padding-bottom: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .isla { transition: opacity 200ms; transform: none; } .isla.saludo .isla-icono { animation: none; } }

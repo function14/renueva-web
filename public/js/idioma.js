@@ -451,4 +451,7 @@ const EN = {
   "CDA aliados": "Partner centers",
   "Bogotá y la Sabana": "Bogotá and the Sabana",
   "Lunes a sábado. El horario de cada centro se confirma al agendar.": "Monday to Saturday. Each center’s hours are confirmed when you book.",
+  "¿Tienes dudas?": "Questions?",
+  "Escríbenos por WhatsApp": "Message us on WhatsApp",
+  "Escribir por WhatsApp": "Message us on WhatsApp",
 };

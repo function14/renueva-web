@@ -1,4 +1,5 @@
 // Página pública: carga los contenidos editables desde /api/sitio y arma cada sección.
+import { TEXTOS, LISTAS, FOTOS, aplicarColores } from './textos-base.js';
 import { distanciaKm, pareceMoto, proximaRevision } from './rtm.js';
 import { t, fechaLarga, enIngles, iniciarIdioma, volverAlPunto } from './idioma.js';
 import { iniciarHeroe } from './heroe.js';
@@ -40,6 +41,7 @@ function pintarTodo() {
   pintarSedes();
   pintarCrc();
   pintarEscuelas();
+  pintarEditables();
   pintarPreguntas();
   prepararAgenda();
   calcular();
@@ -57,10 +59,33 @@ const ICONOS = {
   soat: '<svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-4.5"/></svg>',
   crc: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 };
+// Textos (data-t), fotos (data-f) y colores que se cambian en el panel. Si no se cambiaron, quedan los de textos-base.js.
+const textoDe = (k) => sitio.config.textos?.[k] ?? TEXTOS[k];
+const fotoDe = (k) => { const f = sitio.config.fotos?.[k]; return f === '-' ? '' : f || FOTOS[k] || ''; };
+function pintarEditables() {
+  aplicarColores(sitio.config.colores);
+  for (const el of $$('[data-t]')) {
+    const valor = textoDe(el.dataset.t);
+    if (valor == null) continue;
+    if (LISTAS.has(el.dataset.t)) el.innerHTML = valor.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('');
+    else el.textContent = valor;
+    el.hidden = !valor;
+  }
+  for (const img of $$('img[data-f]')) {
+    const f = fotoDe(img.dataset.f);
+    const caja = img.closest('figure, .paso-foto');
+    if (f) { img.src = f; if (caja) caja.hidden = false; } else if (caja) caja.hidden = true;
+  }
+  const crcFotos = $('.crc-fotos');
+  if (crcFotos) crcFotos.hidden = !$$('figure:not([hidden])', crcFotos).length;
+}
+
 // Foto de cada servicio (se puede cambiar el archivo en public/img/fotos).
 const F = '/img/fotos/';
 const FOTO_SERVICIO = { tecnomecanica: 'cda-frenos', crc: 'crc-optometria', curso: 'curso-volante', soat: 'soat-bogota' };
 const ALT_SERVICIO = { tecnomecanica: 'Prueba de frenos en una línea de revisión técnico-mecánica', crc: 'Examen de visión para la licencia de conducción', curso: 'Manos al volante durante una clase de conducción', soat: 'Semáforos en una calle de Bogotá' };
+// Foto del servicio: la subida en el panel; si no hay, la de referencia; «-» = sin foto.
+const fotoServicio = (s) => (s.foto === '-' ? '' : s.foto || (FOTO_SERVICIO[s.id] ? `${F}${FOTO_SERVICIO[s.id]}.webp` : ''));
 function pintarServicios() {
   $('#lista-servicios').innerHTML = sitio.servicios.map((s) => {
     const min = s.precios.length ? Math.min(...s.precios.map((p) => p.valor)) : null;
@@ -70,7 +95,7 @@ function pintarServicios() {
       : s.id === 'soat' && sitio.config.soat?.enlace ? `<a href="${esc(sitio.config.soat.enlace)}" target="_blank" rel="noopener">Cotizar mi SOAT</a>`
       : 'Valor según tarifa oficial';
     return `<article class="servicio servicio-${esc(s.id)} tarjeta-luz" data-inclinar>
-      ${FOTO_SERVICIO[s.id] ? `<figure class="servicio-foto foto-rv"><img src="${F}${FOTO_SERVICIO[s.id]}.webp" alt="${esc(t(ALT_SERVICIO[s.id]))}" width="1100" height="688" loading="lazy" decoding="async"></figure>` : ''}
+      ${fotoServicio(s) ? `<figure class="servicio-foto foto-rv"><img src="${esc(fotoServicio(s))}" alt="${esc(t(ALT_SERVICIO[s.id] || s.nombre))}" width="1100" height="688" loading="lazy" decoding="async"></figure>` : ''}
       <span class="servicio-icono" aria-hidden="true">${ICONOS[s.id] || ICONOS.tecnomecanica}</span>
       <h3>${esc(s.nombre)}</h3>
       <p class="servicio-resumen">${esc(s.resumen)}</p>
@@ -110,7 +135,7 @@ const DIBUJOS = {
   enLinea: `<div class="logos-pago"><span class="logo-ficha grande"><img src="/img/pagos/pse.jpg" alt="PSE" width="240" height="240"></span><span class="logo-ficha"><img src="/img/pagos/visa.svg" alt="Visa" width="120" height="39"></span><span class="logo-ficha"><img src="/img/pagos/mastercard.svg" alt="Mastercard" width="120" height="93"></span></div>`,
   sistecredito: `<div class="logo-marca"><img class="logo-icono" src="/img/pagos/sistecredito.png" alt="Sistecrédito" width="512" height="512"><span class="logo-palabra">sistecrédito</span></div>`,
   addi: `<div class="logo-marca"><span class="logo-ficha ancha"><img src="/img/pagos/addi.png" alt="Addi" width="522" height="210"></span><span class="logo-burbuja">A cuotas</span></div>`,
-  enSede: `<figure class="pago-foto"><img src="/img/fotos/cda-sala.webp" alt="Sala de atención de un centro de revisión" width="1100" height="688" loading="lazy"><figcaption>Paga en el CDA, el centro médico o la escuela</figcaption></figure>`,
+  get enSede() { return `<figure class="pago-foto"><img src="${esc(fotoDe('pagoCentroFoto') || '/img/fotos/cda-sala.webp')}" alt="Sala de atención de un centro de revisión" width="1100" height="688" loading="lazy"><figcaption>Paga en el CDA, el centro médico o la escuela</figcaption></figure>`; },
 };
 
 const MINI = { enLinea: '/img/pagos/pse.jpg', sistecredito: '/img/pagos/sistecredito.png', addi: '/img/pagos/addi.png' };
