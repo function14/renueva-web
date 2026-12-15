@@ -87,7 +87,7 @@ async function contadores() {
   } catch { /* se intenta de nuevo en el próximo ciclo */ }
   try {
     const w = await api('/admin/bot/whatsapp/resumen');
-    pildoraWa(w.modo === 'qr' ? w.estado : null);
+    pildoraWa(['qr', 'externo'].includes(w.modo) && w.estado ? w.estado : null);
   } catch { /* sin conexión */ }
 }
 setInterval(() => { if (!document.hidden) contadores(); }, 30000);

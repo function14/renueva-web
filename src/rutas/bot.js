@@ -5,7 +5,7 @@ import { db, guardar } from '../db.js';
 import QRCode from 'qrcode';
 import { requiere, registrar, claveMaestraCorrecta, minutosBloqueo, anotarFallo, limpiarFallos, ipDe } from '../auth.js';
 import { exigir, texto } from '../negocio.js';
-import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu, estadoQr, recibirEstadoConector, marcarEnviados, mensajeConector, mensajeExterno } from '../bot.js';
+import { configBot, configParaPanel, procesarWebhookMeta, verificarFirmaMeta, enviarWhatsApp, conversacionDe, anotar, menu, estadoQr, recibirEstadoConector, marcarEnviados, mensajeConector, mensajeExterno, estadoExterno } from '../bot.js';
 import { crearSolicitud } from './publico.js';
 
 // ---------- Webhook de Meta (WhatsApp Cloud API) ----------
@@ -144,9 +144,11 @@ adminBot.put('/', soloAdmin, (req, res) => {
 });
 
 // ---------- Conexión de WhatsApp con QR, vista desde el panel (igual que en CENFIA) ----------
-adminBot.get('/whatsapp/resumen', (_req, res) => {
+adminBot.get('/whatsapp/resumen', async (_req, res) => {
   const b = configBot();
-  res.json({ modo: b.modo, activo: b.activo, estado: b.modo === 'qr' ? estadoQr().estado : null });
+  // Con «Tu propio bot» se le pregunta a él si su WhatsApp está conectado.
+  const externo = b.modo === 'externo' && b.activo ? await estadoExterno() : null;
+  res.json({ modo: b.modo, activo: b.activo, estado: b.modo === 'qr' ? estadoQr().estado : externo?.estado ?? null, numero: externo?.numero || undefined });
 });
 
 adminBot.get('/whatsapp', soloAdmin, async (_req, res) => {

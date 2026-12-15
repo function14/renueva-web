@@ -190,6 +190,7 @@ export async function iniciarBot(contenido, { api, avisar, esc }, opciones = {})
           <li>Avisos a tu URL: <code>POST</code> con <code>{ evento: "solicitud.nueva" | "solicitud.estado" | "prueba", negocio, solicitud, fecha }</code> y la firma <code>X-CDA-Firma: sha256=HMAC(cuerpo, clave)</code>.</li>
           <li>Chats: <code>POST /api/bot/mensajes</code> con <code>{ telefono, nombre, de: "cliente" | "bot", texto, id, escalado }</code> registra cada mensaje y devuelve <code>{ estado: "bot" | "asesor" }</code>; con «asesor» el bot no contesta.</li>
           <li>Respuestas del asesor: llegan a tu URL como <code>{ evento: "mensaje.enviar", telefono, texto }</code>, con la misma firma; el bot las envía por WhatsApp.</li>
+          <li>Estado: el panel envía <code>{ evento: "estado" }</code> y el bot responde <code>{ estado: "conectado" | "esperando" | "desconectado", numero }</code> para la pastilla «WhatsApp conectado».</li>
         </ul>
       </details>
     </div>`;

@@ -351,14 +351,33 @@ export async function mensajeConector({ telefono, nombre, texto, tipo = 'text', 
 
 // ---------- Bot propio (modo «externo») ----------
 // POST firmado a la URL del bot: X-CDA-Firma = sha256=HMAC(cuerpo, clave compartida).
-async function postBotExterno(datos) {
+async function postBotExterno(datos, espera = 10000) {
   const { url, secreto } = configBot().externo;
   if (!url) throw new Error('Falta la dirección (URL) de tu bot.');
   const cuerpo = JSON.stringify({ ...datos, negocio: db().config.nombre, fecha: new Date().toISOString() });
   const firma = crypto.createHmac('sha256', secreto).update(cuerpo).digest('hex');
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Firma': `sha256=${firma}` }, body: cuerpo, signal: AbortSignal.timeout(10000) });
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CDA-Firma': `sha256=${firma}` }, body: cuerpo, signal: AbortSignal.timeout(espera) });
   if (!r.ok) throw new Error(`El bot respondió ${r.status}.`);
   return r;
+}
+
+// Estado del WhatsApp del bot propio, preguntado en vivo (evento firmado «estado»).
+// No se guarda en los datos: así no suma escrituras en Vercel Blob. Se recuerda 20 s.
+let ultimoEstadoExterno = { hasta: 0, valor: null };
+export async function estadoExterno() {
+  const b = configBot();
+  if (!b.externo.url) return { estado: 'sin-conector', detalle: 'Falta la dirección de tu bot.' };
+  if (ultimoEstadoExterno.valor && Date.now() < ultimoEstadoExterno.hasta) return ultimoEstadoExterno.valor;
+  let valor;
+  try {
+    const j = await (await postBotExterno({ evento: 'estado' }, 5000)).json();
+    const estado = ['conectado', 'esperando', 'conectando', 'desconectado'].includes(j?.estado) ? j.estado : 'desconectado';
+    valor = { estado, numero: String(j?.numero || '').replace(/\D/g, '').slice(0, 20), detalle: String(j?.detalle || '').slice(0, 200) };
+  } catch (err) {
+    valor = { estado: 'desconectado', detalle: `Tu bot no responde: ${err.message}` };
+  }
+  ultimoEstadoExterno = { hasta: Date.now() + 20000, valor };
+  return valor;
 }
 
 // Respuesta de un asesor desde el panel: la envía el bot propio por su WhatsApp.

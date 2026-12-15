@@ -148,6 +148,15 @@ test('un bot externo registra sus chats en el panel y recibe las respuestas del 
   assert.equal(evento.telefono, '573004443322');
   assert.equal(ultimo.firma, `sha256=${crypto.createHmac('sha256', clave).update(ultimo.cuerpo).digest('hex')}`);
 
+  // La pastilla «WhatsApp conectado» le pregunta al bot propio por su estado (evento firmado)
+  globalThis.fetch = async (url, op) => {
+    if (!String(url).startsWith('https://bot.ejemplo.com')) return fetchReal(url, op);
+    const ev = JSON.parse(op.body);
+    return new Response(JSON.stringify(ev.evento === 'estado' ? { estado: 'conectado', numero: '573001115805' } : {}), { status: 200 });
+  };
+  const res = (await pedir('/admin/bot/whatsapp/resumen')).json;
+  assert.deepEqual([res.modo, res.estado, res.numero], ['externo', 'conectado', '573001115805']);
+
   // Devolver al bot: el siguiente mensaje del cliente vuelve a estado «bot»
   await pedir(`/admin/bot/conversaciones/${c.id}`, { method: 'PUT', body: { estado: 'bot' } });
   const r3 = await pedir('/bot/mensajes', { method: 'POST', headers: auth, body: { telefono: '573004443322', de: 'cliente', texto: 'gracias' } });
